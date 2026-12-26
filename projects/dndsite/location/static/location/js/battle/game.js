@@ -4,7 +4,7 @@ import {Viewport} from "./viewport.js"
 import {SelectCharacterController} from "../widgets/battle_map_character_selector.js"
 import { stateReady } from '../../../battlefield/js/battle_state.js';
 import { BattleMediator } from "../services/battle_mediator.js";
-import { SocketService } from "../services/socket_service.js";
+import { SocketService, getBattlefieldSocketUrl } from "../services/socket_service.js";
 import {sendMoveCharacterMessageWS} from "../widgets/move_character_web_socket.js"
 import { GridMath } from "../services/math.js";
 
@@ -44,7 +44,7 @@ class Game {
     }
     
     initControllers() {
-        const socketService = new SocketService(`ws://127.0.0.1:8000/ws/battlefield/${this.battleState.lobbyData.id}/`);
+        const socketService = new SocketService(getBattlefieldSocketUrl(this.battleState.lobbyData.id));
         socketService.connect();
         this.mediator =  new BattleMediator(this, socketService);
         this.characterSellectController = new SelectCharacterController();

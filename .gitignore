@@ -15,3 +15,6 @@ CODE_REVIEW*.md
 
 # Django secret key
 .secret_key
+
+# Server error log
+errors.log*

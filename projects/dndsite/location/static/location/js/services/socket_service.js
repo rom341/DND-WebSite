@@ -1,3 +1,9 @@
+export function getBattlefieldSocketUrl(lobbyId) {
+    // The same server that served the page: ws for local HTTP, wss for HTTPS
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${protocol}://${window.location.host}/ws/battlefield/${lobbyId}/`;
+}
+
 export class SocketService {
     constructor (url) {
         this.url = url;

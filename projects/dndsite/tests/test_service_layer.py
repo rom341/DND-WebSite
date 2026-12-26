@@ -143,7 +143,7 @@ def test_character_of_non_member_is_refused(game):
 def test_only_gm_adds_character_by_api(game):
     character = new_character(game.player)
     assert add_character(http(game.player, game.lobby), character, game.lobby, game.location).status_code == 403
-    assert add_character(Client(), character, game.lobby, game.location).status_code == 403
+    assert add_character(Client(), character, game.lobby, game.location).status_code == 401
     assert not character.states.exists()
 
 

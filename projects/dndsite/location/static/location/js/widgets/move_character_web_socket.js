@@ -1,5 +1,6 @@
 import { stateReady, updateLocationData } from '../../../battlefield/js/battle_state.js';
 import { renderBattleMap } from './battle_map.js';
+import { getBattlefieldSocketUrl } from '../services/socket_service.js';
 export async function sendMoveCharacterMessageWS(socket) {
     const battleState = await stateReady;
     const target_column = document.getElementById("id_column").value;
@@ -31,7 +32,7 @@ async function onMessageCallback(e) {
 
 async function initWebSocket() {
     const battleState = await stateReady;
-    const socket = new WebSocket(`ws://127.0.0.1:8000/ws/battlefield/${battleState.lobbyData.id}/`);
+    const socket = new WebSocket(getBattlefieldSocketUrl(battleState.lobbyData.id));
     socket.onmessage = onMessageCallback;
     return socket;
 }

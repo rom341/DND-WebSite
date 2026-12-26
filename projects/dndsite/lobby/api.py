@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
@@ -8,7 +9,7 @@ from lobby.serializers import LobbySerializer
 from service.account_services import get_user_by_id
 from service.lobby_services import add_user_as_player_to_lobby, get_lobby_by_id
 from service.location_services import get_locations_for_lobby_by_id
-from service.role_services import is_game_master
+from service.role_services import is_game_master, is_lobby_member
 
 class LobbyApi(APIView):
     @api_view(('GET',))
@@ -16,6 +17,9 @@ class LobbyApi(APIView):
         if not lobby_id:
             return Response("Not valid ID", status=status.HTTP_400_BAD_REQUEST)
         
+        if not is_lobby_member(request.user, lobby_id):
+            raise PermissionDenied("You are not a member of this lobby")
+
         locations = get_locations_for_lobby_by_id(lobby_id=lobby_id)
         serializer = LocationSerializer(locations, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -25,8 +29,10 @@ class LobbyApi(APIView):
         if not lobby_id:
             return Response("Not valid ID", status=status.HTTP_400_BAD_REQUEST)
         
+        if not is_lobby_member(request.user, lobby_id):
+            raise PermissionDenied("You are not a member of this lobby")
+
         lobby = get_lobby_by_id(lobby_id=lobby_id)
-        
         serializer = LobbySerializer(lobby)
         return Response(serializer.data, status=status.HTTP_200_OK)
     

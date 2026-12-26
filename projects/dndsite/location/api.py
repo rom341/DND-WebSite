@@ -1,5 +1,7 @@
 from ninja import NinjaAPI
 from ninja.errors import HttpError
+from ninja.security import django_auth
+from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import get_object_or_404
 
 from characters.models import Character
@@ -11,7 +13,7 @@ from service.errors import GameRuleError
 from service.placement_services import place_character
 from service.role_services import is_game_master
 
-app = NinjaAPI()
+app = NinjaAPI(auth=django_auth, docs_decorator=staff_member_required)
 
 @app.post("location/add_character_to_location", response=CharacterPositionSchema)
 def add_character(request, addCharacterToLocationSchema: AddCharacterToLocationSchema):

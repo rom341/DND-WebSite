@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
@@ -6,7 +7,16 @@ from rest_framework.decorators import api_view
 from battlefield.serializers import CharacterPositionSerializer, LocationSerializer
 from service import character_services as chars_service
 from service.lobby_services import get_lobby_by_id
-from service.location_services import create_location, get_location_by_id
+from service.location_services import create_location, get_location_by_id, has_user_access_to_location
+from service.role_services import is_game_master
+
+def _get_location_for_member(user, location_id):
+    """A missing location gets the same answer as a foreign one, so ids cannot be probed."""
+    location = get_location_by_id(location_id=location_id)
+    if location is None or not has_user_access_to_location(user, location):
+        raise PermissionDenied("You are not a member of this lobby")
+    return location
+
 
 class CharacterPositionApi(APIView):
     @api_view(('GET',))
@@ -14,6 +24,7 @@ class CharacterPositionApi(APIView):
         if not location_id:
             return Response("Not valid ID", status=status.HTTP_400_BAD_REQUEST)
         
+        _get_location_for_member(request.user, location_id)
         character_positions = chars_service.get_all_character_positions_in_location_by_id(location_id=location_id)
         serializer = CharacterPositionSerializer(character_positions, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -23,7 +34,7 @@ class CharacterPositionApi(APIView):
         if not location_id:
             return Response("Not valid ID", status=status.HTTP_400_BAD_REQUEST)
         
-        location = get_location_by_id(location_id=location_id)
+        location = _get_location_for_member(request.user, location_id)
         serializer = LocationSerializer(location)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
@@ -44,6 +55,9 @@ class CharacterPositionApi(APIView):
         if not selectedLobby:
             return Response("Lobby with this id does not exists", status=status.HTTP_400_BAD_REQUEST)
         
+        if not is_game_master(request.user, selectedLobby.id):
+            raise PermissionDenied("Game Master privileges are required for this action")
+
         createdLocation = create_location(
             lobby=selectedLobby,
             name=locationName,
