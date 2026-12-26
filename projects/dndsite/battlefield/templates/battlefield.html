@@ -1,14 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% if current_location.id %}
-    {% with map_col_class="col-auto" locations_col_class="col-auto" %}
-{% endwith %}
-{% else %}
-    {% with map_col_class="d-none" locations_col_class="col-md-6" %}
-{% endwith %}
-{% endif %}
-
 {% block content %}
     {{ current_lobby.id|json_script:"current-lobby-id" }}
     {{ current_location.id|json_script:"current-location-id" }}
@@ -19,7 +11,7 @@
                 <h4>Group: {{ current_lobby.name }}</h4>
             </div>            
             <div class="col-12">
-                <div id="locations-list-container" class="{{ locations_col_class }}"> 
+                <div id="locations-list-container"> 
                     <div>
                         {% include 'partials/locations_list.html' %}
                     </div>
@@ -29,7 +21,7 @@
 
         <div class="row">
             <div class="col-10">
-                <div id="battle-map-container" class="{{ map_col_class }}"> 
+                <div id="battle-map-container"{% if not current_location %} class="d-none"{% endif %}> 
                     {% include 'partials/battle_map.html' %}
                 </div>
             </div>
@@ -51,16 +43,19 @@
                             Move Character
                         </button>
                     </li>
+                    {% if is_game_master %}
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="add-char-tab" data-bs-toggle="tab" data-bs-target="#add-char-pane" type="button" role="tab" aria-controls="add-char-pane" aria-selected="false">
                             Add Character
                         </button>
                     </li>
+                    {% endif %}
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="heal-char-tab" data-bs-toggle="tab" data-bs-target="#heal-char-pane" type="button" role="tab" aria-controls="heal-char-pane" aria-selected="false">
                             Heal Character
                         </button>
                     </li>
+                    {% if is_game_master %}
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="add-npc-tab" data-bs-toggle="tab" data-bs-target="#add-npc-pane" type="button" role="tab" aria-controls="add-npc-pane" aria-selected="false">
                             Add NPC
@@ -76,6 +71,7 @@
                             Create Location
                         </button>
                     </li>
+                    {% endif %}
                 </ul>
 
                 <div class="tab-content border border-top-0 p-3 bg-dark" id="managementTabsContent">
@@ -85,16 +81,19 @@
                         {% include 'partials/move_character_form.html' %}
                     </div>
 
+                    {% if is_game_master %}
                     <div class="tab-pane fade" id="add-char-pane" role="tabpanel" aria-labelledby="add-char-tab" tabindex="0">
                         <h4>Add Character to lobby</h4>
                         {% include 'partials/add_character_to_location_widget.html' %}
                     </div>
+                    {% endif %}
 
                     <div class="tab-pane fade" id="heal-char-pane" role="tabpanel" aria-labelledby="heal-char-tab" tabindex="0">
                         <h4>Heal Character</h4>
                         {% include 'partials/heal_character_form.html' %}
                     </div>
 
+                    {% if is_game_master %}
                     <div class="tab-pane fade" id="add-npc-pane" role="tabpanel" aria-labelledby="add-npc-tab" tabindex="0">
                         <h4>Add NPC to lobby</h4>
                         {% include 'partials/add_npc_to_lobby_form.html' %}
@@ -109,6 +108,7 @@
                         <h4>Create Location</h4>
                         {% include 'partials/create_location_form.html' %}
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

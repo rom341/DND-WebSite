@@ -1,7 +1,6 @@
 from django.shortcuts import redirect, render
 
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
 from django.contrib import messages
 from django.urls import reverse
 from django.http import HttpResponseBadRequest
@@ -13,6 +12,7 @@ from battlefield.utils.contexts.location_map_context import LocationMapContext
 from battlefield.utils.decorators import game_master_required
 from service import lobby_services
 from service.errors import GameRuleError
+from service.lookup import find_by_id
 from service.placement_services import place_character, place_npcs
 
 # Create your views here.
@@ -21,28 +21,22 @@ def lobby(request):
     active_user = request.user    
     if request.method == 'POST':
         action = request.POST.get('action')
-        
-        try:
-            with transaction.atomic(): # Ensure that the whole function is atomic (all-or-nothing)
-                if action == 'select': # lobby selected
-                    lobby_id = request.POST.get('lobby_id')
-                elif action == 'create': # new lobby created
-                    new_lobby_name = request.POST.get('lobby_name')
-                    new_lobby = lobby_services.create_lobby_with_gm(active_user, new_lobby_name)
-                    lobby_id = new_lobby.id
-                    
-                if lobby_id:
-                    session_manager = SessionManager.get_session_manager(request=request)
-                    session_manager.set_current_lobby_id(lobby_id=lobby_id)
-                    
-                    return redirect(reverse('battlefield'))
-                else:
-                    messages.error(request, "Lobby is not valid")
-                    
-        except Exception as e:
-            messages.error(request, f"Unknown error while operating lobby selection page: {str(e)}")
+        if action == 'create':
+            try:
+                selected_lobby = lobby_services.create_lobby_with_gm(active_user, request.POST.get('lobby_name', '').strip())
+            except GameRuleError as error:
+                messages.error(request, str(error))
+                return redirect(reverse('lobby'))
+        else:
+            selected_lobby = find_by_id(lobby_services.get_lobbys_with_user(active_user), request.POST.get('lobby_id'))
+
+        if selected_lobby is None:
+            messages.error(request, "Lobby is not valid")
             return redirect(reverse('lobby'))
-        
+
+        SessionManager.get_session_manager(request=request).set_current_lobby_id(lobby_id=selected_lobby.id)
+        return redirect(reverse('battlefield'))
+
     lobby = lobby_services.get_lobbys_with_user(active_user)   
     data = {
         'lobbys': lobby,

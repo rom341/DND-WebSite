@@ -1,14 +1,24 @@
 from django.contrib.auth.models import User
 from django.contrib import auth
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest 
+from django.http import HttpRequest
+
+from accounts.backends import BLOCK_SECONDS, is_login_blocked
+from service.lookup import find_by_id
 
 class AccountError(ValueError):
     """Login or registration is refused. The message is safe to show to the user."""
 
 
-def authenticate_user(username: str, password: str, *args, **kwargs) -> User:
-    user = auth.authenticate(username=username, password=password)
+class LoginBlocked(AccountError):
+    """Too many failed attempts."""
+
+
+def authenticate_user(request: HttpRequest, username: str, password: str) -> User:
+    if is_login_blocked(request, username):
+        raise LoginBlocked(f"Too many failed attempts. Try again in {BLOCK_SECONDS // 60} minutes.")
+
+    user = auth.authenticate(request, username=username, password=password)
     if not user:
         raise AccountError("Wrong username or password")
     return user
@@ -35,7 +45,4 @@ def logout_user(request: HttpRequest):
     auth.logout(request=request)
 
 def get_user_by_id(user_id: int):
-    try:
-        return User.objects.get(id=user_id)
-    except User.DoesNotExist:
-        return None
+    return find_by_id(User.objects.all(), user_id)

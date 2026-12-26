@@ -194,6 +194,7 @@ def test_heal_view(game, action, value, expected):
 def test_heal_keeps_hit_points_above_maximum(game):
     state = game.player_character.states.get()
     state.current_hit_points = 25
+    state.save()
     assert change_health(state, 5, HealActionType.Heal).current_hit_points == 25
 
 

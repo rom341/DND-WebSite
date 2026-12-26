@@ -1,16 +1,25 @@
 from typing import Optional
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import QuerySet
 
 from characters.models import Character
 from lobby.models import Lobby, LobbyMembershipUser, LobbyRole
+from service.errors import GameRuleError
+from service.lookup import find_by_id
 from service.role_services import get_gm_role, get_player_role
 
 
 def create_lobby(new_lobby_name: str) -> Lobby:
-    return Lobby.objects.create(name=new_lobby_name)
+    new_lobby = Lobby(name=new_lobby_name)
+    try:
+        new_lobby.full_clean()
+    except ValidationError as error:
+        raise GameRuleError(" ".join(error.messages)) from None
+    new_lobby.save()
+    return new_lobby
 
 
 def create_lobby_with_gm(gm_user: User, new_lobby_name: str) -> Lobby:
@@ -21,7 +30,14 @@ def create_lobby_with_gm(gm_user: User, new_lobby_name: str) -> Lobby:
 
 
 def get_lobby_by_id(lobby_id: int) -> Optional[Lobby]:
-    return Lobby.objects.filter(id=lobby_id).first()
+    return find_by_id(Lobby.objects.all(), lobby_id)
+
+
+def get_lobby_with_characters(lobby_id: int) -> Optional[Lobby]:
+    """Everything the serializer reads, in a fixed number of queries."""
+    return find_by_id(
+        Lobby.objects.prefetch_related('locations__character_positions__character_state__character'), lobby_id
+    )
 
 
 def get_lobbys_with_user(user: User) -> QuerySet[Lobby]:
@@ -48,6 +64,8 @@ def get_characters_available_to_add(lobby: Lobby) -> QuerySet[Character]:
 
 
 def add_user_to_lobby(user: User, lobby: Lobby, role: Optional[LobbyRole] = None) -> LobbyMembershipUser:
+    if LobbyMembershipUser.objects.filter(user=user, lobby=lobby).exists():
+        raise GameRuleError("The user is already in this lobby")
     return LobbyMembershipUser.objects.create(user=user, lobby=lobby, role=role)
 
 

@@ -16,9 +16,11 @@ from channels.auth import AuthMiddlewareStack
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'dndsite.settings')
 
+# Loads the apps, so everything that imports models must come after it
+django_asgi_app = get_asgi_application()
+
 from battlefield import routing
 
-django_asgi_app = get_asgi_application()
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
     "websocket": AllowedHostsOriginValidator(

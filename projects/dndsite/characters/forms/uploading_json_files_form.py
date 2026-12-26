@@ -3,6 +3,8 @@
 from django import forms
 import json
 
+MAX_FILE_SIZE = 1024 * 1024
+
 class JsonUploadForm(forms.Form):    
     json_file = forms.FileField(
         label='Load JSON file',
@@ -18,6 +20,9 @@ class JsonUploadForm(forms.Form):
         if not file:
             # If the file is not uploaded, validation fails
             raise forms.ValidationError("File was not uploaded.")
+
+        if file.size > MAX_FILE_SIZE:
+            raise forms.ValidationError("The file is too big: 1 MB is the limit.")
 
         # 1. Check the file extension
         if not file.name.endswith('.json'):

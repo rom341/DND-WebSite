@@ -1,3 +1,5 @@
+import itertools
+
 from django.db import transaction
 
 from characters.models import (
@@ -10,6 +12,7 @@ from location.models import Location
 from service.role_services import is_game_master, is_lobby_member
 
 MIN_HIT_POINTS = -10000
+NPC_MOVEMENT_SPEED = 30
 
 def create_entity_base(entity_base_name: str, character_class: str = None, race: str = None, 
     alignment: str = None, size: str = None, age: int = None, height: str = None, 
@@ -25,11 +28,18 @@ def get_entity_base_by_id(id: int) -> EntityBase:
 def get_all_entity_bases() -> list[EntityBase]:
     return EntityBase.objects.all()
 
-def create_npc(user, entity_base: EntityBase, count: int = 1):
-    created = []
-    for i in range(count):
-        created.append(create_character_for_npc(user, entity_base))
-    return created
+def create_npc(user, entity_base: EntityBase, count: int = 1, taken_names=()) -> list[Character]:
+    """Numbered names, so that the GM can tell several identical NPCs apart."""
+    numbers = (number for number in itertools.count(1) if _get_npc_name(entity_base, number) not in taken_names)
+    return [
+        create_character_for_npc(user, entity_base, _get_npc_name(entity_base, number))
+        for number in itertools.islice(numbers, count)
+    ]
+
+def _get_npc_name(entity_base: EntityBase, number: int) -> str:
+    suffix = f" {number}"
+    max_length = Character._meta.get_field('character_name').max_length
+    return f"npc_{entity_base.entity_base_name}"[:max_length - len(suffix)] + suffix
 
 def get_character_by_id(character_id: int) -> Character:
     return Character.objects.get(id=character_id)
@@ -46,11 +56,11 @@ def create_character(user, character_name: str, entity_base_id: int, level: int 
         is_npc=is_npc, money=money, stats=stats, spell_circle_slots=spell_circle_slots
     )
 
-def create_character_for_npc(user, entity_base: EntityBase):
+def create_character_for_npc(user, entity_base: EntityBase, name: str | None = None):
     # EntityBase has no hit points: the GM sets them for each NPC in the admin
     return Character.objects.create(
-        user=user, character_name=f"npc_{entity_base.entity_base_name}",
-        entity_base_id=entity_base.id, max_hit_points=0, is_npc=True
+        user=user, character_name=name or f"npc_{entity_base.entity_base_name}"[:100],
+        entity_base_id=entity_base.id, max_hit_points=0, movement_speed=NPC_MOVEMENT_SPEED, is_npc=True
     )
 
 def resolve_entity_base(selected_id: int | None, fields: dict) -> EntityBase:
@@ -105,16 +115,19 @@ def change_health(character_state: CharacterState, heal_value: int, heal_type: i
     if not character_state:
         raise ValueError("Character state cannot be None")
 
-    current = character_state.current_hit_points
-    # Forms send the action type as a string
-    if int(heal_type) == HealActionType.Heal:
-        healed = min(current + heal_value, character_state.character.max_hit_points)
-        new_health = max(current, healed)
-    else:
-        new_health = max(MIN_HIT_POINTS, current - heal_value)
+    with transaction.atomic():
+        # Read again under the lock: two players may heal and hit the same character at once
+        character_state.refresh_from_db(fields=["current_hit_points"])
+        current = character_state.current_hit_points
+        # Forms send the action type as a string
+        if int(heal_type) == HealActionType.Heal:
+            healed = min(current + heal_value, character_state.character.max_hit_points)
+            new_health = max(current, healed)
+        else:
+            new_health = max(MIN_HIT_POINTS, current - heal_value)
 
-    character_state.current_hit_points = new_health
-    character_state.save(update_fields=["current_hit_points"])
+        character_state.current_hit_points = new_health
+        character_state.save(update_fields=["current_hit_points"])
     return character_state
 
 def create_character_state(character: Character, lobby: Lobby) -> CharacterState:
@@ -126,7 +139,6 @@ def get_or_create_character_state_for_lobby(character: Character, lobby: Lobby):
     try:
         return CharacterState.objects.get(character=character, lobby=lobby)
     except CharacterState.DoesNotExist:
-        print(f"Creating new character state for '{character.character_name}' in lobby '{lobby.name}'")
         return create_character_state(character, lobby)
 
 def create_character_position(character_state: CharacterState, location: Location, row: int, column: int):
@@ -147,24 +159,21 @@ def get_character_position_in_location(character: Character, location: Location)
             character_state__character=character, location=location
         )
     except CharacterPosition.DoesNotExist:
-        print(f"Character '{character.character_name}' has no position in location '{location.name}'")
         return None
 
 def get_all_character_positions_in_location(location: Location):
-    return CharacterPosition.objects.filter(location=location)
+    return CharacterPosition.objects.filter(location=location).select_related('character_state__character__entity_base')
 
 def get_all_character_positions_in_location_by_id(location_id: int):
-    return CharacterPosition.objects.filter(location__id=location_id)
+    return CharacterPosition.objects.filter(location__id=location_id).select_related('character_state__character')
 
 def move_character(character: Character, location: Location, new_row: int, new_column: int):
     current_position = get_character_position_in_location(character, location)
     
     if not current_position:
-        print(f"Character '{character.character_name}' has no position in location '{location.name}', cannot move")
         return None
     
     if CharacterPosition.objects.filter(location=location, row=new_row, column=new_column).exists():
-        print(f"Cannot move character '{character.character_name}' to ({new_row}, {new_column}) - position occupied")
         return None
     
     character_position = CharacterPosition.objects.get(

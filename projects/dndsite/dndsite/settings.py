@@ -142,12 +142,21 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # A transaction locks the database at its start: two players cannot take one cell at the same time
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            # Readers do not wait for a writer. The newest changes live in db.sqlite3-wal while the site runs
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+        },
     }
 }
 
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+
+AUTHENTICATION_BACKENDS = ['accounts.backends.LimitedModelBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
     {

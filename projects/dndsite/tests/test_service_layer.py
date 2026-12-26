@@ -118,13 +118,14 @@ def test_gm_adds_character_by_api(game):
 
 @pytest.mark.parametrize("row,column,status", [(0, 0, 200), (4, 4, 200), (-1, 0, 400), (5, 0, 400), (0, -1, 400), (0, 5, 400)])
 def test_character_is_placed_only_inside_the_map(game, row, column, status):
+    CharacterPosition.objects.all().delete()
     character = new_character(game.player)
     assert add_character(http(game.gm, game.lobby), character, game.lobby, game.location, row, column).status_code == status
+    CharacterPosition.objects.all().delete()
     form = {"character_id": new_character(game.player, "by form").id, "location_id": game.location.id,
             "target_row": row, "target_column": column}
     assert http(game.gm, game.lobby).post("/lobby/add_character_to_lobby/", form).status_code == status
-    placed = 2 if status == 200 else 0
-    assert CharacterPosition.objects.filter(character_state__character__character_name__in=["new", "by form"]).count() == placed
+    assert CharacterPosition.objects.count() == (1 if status == 200 else 0)
 
 
 def test_location_of_another_lobby_is_refused(game):

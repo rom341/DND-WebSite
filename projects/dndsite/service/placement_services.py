@@ -1,4 +1,6 @@
 """Rules for placing characters on a map and moving them. Every entry point (page, API, WebSocket) uses these."""
+import itertools
+
 from django.contrib.auth.models import User
 from django.db import transaction
 
@@ -28,16 +30,26 @@ def place_character(character: Character, lobby: Lobby, location: Location, row:
         character_state = character_services.get_or_create_character_state_for_lobby(character, lobby)
         if CharacterPosition.objects.filter(character_state=character_state, location=location).exists():
             raise GameRuleError("The character is already in this location")
+        if character_services.is_position_occupied(location, row, column):
+            raise GameRuleError("Position occupied")
         return character_services.create_character_position(
             character_state=character_state, location=location, row=row, column=column
         )
 
 
 def place_npcs(user: User, entity_base: EntityBase, count: int, lobby: Lobby, location: Location) -> list[CharacterPosition]:
+    """Put new NPCs on the first free cells of the map, all or nothing."""
     with transaction.atomic():
+        occupied = set(CharacterPosition.objects.filter(location=location).values_list('row', 'column'))
+        cells = itertools.product(range(location.rows_count), range(location.columns_count))
+        free_cells = list(itertools.islice((cell for cell in cells if cell not in occupied), count))
+        if len(free_cells) < count:
+            raise GameRuleError("Not enough free cells on the map")
+
+        taken_names = set(Character.objects.filter(states__lobby=lobby).values_list('character_name', flat=True))
+        npcs = character_services.create_npc(user, entity_base, count, taken_names)
         return [
-            place_character(character, lobby, location, row=0, column=0)
-            for character in character_services.create_npc(user, entity_base, count)
+            place_character(npc, lobby, location, row, column) for npc, (row, column) in zip(npcs, free_cells)
         ]
 
 

@@ -7,7 +7,8 @@ from rest_framework.decorators import api_view
 from battlefield.serializers import LocationSerializer
 from lobby.serializers import LobbySerializer
 from service.account_services import get_user_by_id
-from service.lobby_services import add_user_as_player_to_lobby, get_lobby_by_id
+from service.errors import GameRuleError
+from service.lobby_services import add_user_as_player_to_lobby, get_lobby_by_id, get_lobby_with_characters
 from service.location_services import get_locations_for_lobby_by_id
 from service.role_services import is_game_master, is_lobby_member
 
@@ -32,7 +33,7 @@ class LobbyApi(APIView):
         if not is_lobby_member(request.user, lobby_id):
             raise PermissionDenied("You are not a member of this lobby")
 
-        lobby = get_lobby_by_id(lobby_id=lobby_id)
+        lobby = get_lobby_with_characters(lobby_id=lobby_id)
         serializer = LobbySerializer(lobby)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
@@ -46,5 +47,8 @@ class LobbyApi(APIView):
         if selected_user is None:
             return Response("User not found", status=status.HTTP_404_NOT_FOUND)
         
-        add_user_as_player_to_lobby(user=selected_user, lobby=lobby)
+        try:
+            add_user_as_player_to_lobby(user=selected_user, lobby=lobby)
+        except GameRuleError as error:
+            return Response(str(error), status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_200_OK)
