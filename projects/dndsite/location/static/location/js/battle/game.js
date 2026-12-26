@@ -70,16 +70,14 @@ class Game {
     }
 
     onCanvasClick(e) {
-        const canvasBounds = this.canvas.getBoundingClientRect();
-        const scaleX = this.canvas.width / canvasBounds.width;
-        const scaleY = this.canvas.height / canvasBounds.height;
-        
-        const clickPos = {
-            x: (e.clientX - canvasBounds.left) * scaleX,
-            y: (e.clientY - canvasBounds.top) * scaleY
-        };
+        if (this.viewport.wasDragged) return; // the end of a drag, not a click
 
-        const [col, row] = GridMath.getCellOnCords(this.cellWidth, this.cellWidth, clickPos.x, clickPos.y, true);    
+        const clickPos = this.viewport.getMousePosition(e);
+        const [col, row] = GridMath.getCellOnCords(this.cellWidth, this.cellHeight, clickPos.x, clickPos.y, true);
+        const isOnMap = col >= 0 && row >= 0
+            && col < this.selectedLocationData.columnsCount && row < this.selectedLocationData.rowsCount;
+        if (!isOnMap) return;
+
         this.characterSellectController.updateCoords(col, row);
         
         const characterOnPosition = this.selectedLocationData.characterPositions.find(pos => 

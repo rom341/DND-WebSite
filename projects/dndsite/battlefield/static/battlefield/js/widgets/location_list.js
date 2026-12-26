@@ -1,9 +1,15 @@
-import { stateReady, updateSelectedLocation } from '../battle_state.js';
-import { renderBattleMap } from '../../../location/js/widgets/battle_map.js';
+import { stateReady } from '../battle_state.js';
 
 async function onLocationSelectChange(event) {
-    updateSelectedLocation(parseInt(event.target.value));
-    await renderBattleMap();
+    const battleState = await stateReady;
+    try {
+        // The forms and lists of the page belong to one location, so the whole page is reloaded
+        await battleState.battlefieldAPI.selectLocation(event.target.value);
+        window.location.reload();
+    } catch (error) {
+        window.alert(error.message);
+        event.target.value = battleState.selectedLocationData.id;
+    }
 }
 
 export async function renderLocationList() {
@@ -24,6 +30,7 @@ export async function renderLocationList() {
         locationSelectInstance.appendChild(locationSelectOptionInstance);
     });
 
+    locationSelectInstance.value = battleState.selectedLocationData.id;
     locationSelectInstance.addEventListener('change', (event) => {
         onLocationSelectChange(event);
     });

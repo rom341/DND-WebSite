@@ -22,6 +22,9 @@ export class Viewport {
             offset: new Vector2(),
             active: false
         }
+        this.dragThreshold = 5; // screen pixels, a shaky click is not a drag
+        this.mouseDownPosition = new Vector2();
+        this.wasDragged = false;
 
         this.initEvents();
     }
@@ -73,21 +76,30 @@ export class Viewport {
     }
 
     onMouseDown(e) {
-        if (e.button == 0) { //mouse wheel click
+        if (e.button == 0) { // left button
+            this.mouseDownPosition = new Vector2(e.clientX, e.clientY);
+            this.wasDragged = false;
             this.drag.startPosition = this.getMousePosition(e);
             this.drag.active = true;
         }
     }
 
     onMouseMove(e) {
-        if (this.drag.active) {
+        if (this.drag.active && !(e.buttons & 1)) { // released outside the canvas
+            this.onMouseUp();
+        }
+        else if (this.drag.active) {
+            const moved = Vector2Math.subtract(new Vector2(e.clientX, e.clientY), this.mouseDownPosition);
+            if (Math.hypot(moved.x, moved.y) > this.dragThreshold) this.wasDragged = true;
+            if (!this.wasDragged) return;
+
             this.drag.endPosition = this.getMousePosition(e);
             this.drag.offset = Vector2Math.subtract(this.drag.endPosition, this.drag.startPosition);
             this.draw();
         }
     }
 
-    onMouseUp(e) {
+    onMouseUp() {
         if (this.drag.active) {
             this.offset = Vector2Math.add(this.offset, this.drag.offset);
             this.drag = {
@@ -100,10 +112,13 @@ export class Viewport {
         }
     }
 
+    // Position on the map: the canvas is stretched by CSS, then zoomed and shifted
     getMousePosition(e) {
+        const canvasX = e.offsetX * this.canvas.width / this.canvas.clientWidth;
+        const canvasY = e.offsetY * this.canvas.height / this.canvas.clientHeight;
         return new Vector2(
-            (e.offsetX / this.zoom.value) - this.offset.x,
-            (e.offsetY / this.zoom.value) - this.offset.y
+            (canvasX / this.zoom.value) - this.offset.x,
+            (canvasY / this.zoom.value) - this.offset.y
         );
     }
 

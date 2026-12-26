@@ -117,7 +117,7 @@ def test_positions_api_and_select_location(game):
     client = http(game.gm, game.lobby, game.location)
     url = f"/battlefield/get_character_positions_in_location/{game.location.id}/"
     assert len(client.get(url).json()) == 2
-    assert client.post("/battlefield/select_location/").status_code == 200
+    assert client.post("/battlefield/select_location/", {"location_id": game.location.id}).status_code == 204
 
 
 def test_gm_sees_all_characters_and_player_only_own(game):

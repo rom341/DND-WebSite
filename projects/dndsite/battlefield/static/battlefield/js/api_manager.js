@@ -51,6 +51,18 @@ export class APIManager {
         }
     }
 
+    async selectLocation(locationId) {
+        const response = await fetch(`${this.baseBattlefieldUrl}/select_location/`, {
+            method: "POST",
+            body: new URLSearchParams({ location_id: locationId }),
+            headers: {
+                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        });
+
+        if (!response.ok) throw new Error("Cannot open this location");
+    }
+
     async createLocation(data) {
         const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         const response = await fetch(`${this.baseBattlefieldUrl}/create_location_api/`, {

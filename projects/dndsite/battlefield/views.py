@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponseBadRequest
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
 from core.managers.SessionManager import SessionManager
 from lobby.forms.add_character_to_lobby_form import AddCharacterToGroupForm
@@ -13,7 +13,7 @@ from battlefield.utils.decorators import lobby_id_in_session_required, lobby_mem
 from characters.forms.heal_character_form import HealCharacterForm
 from service import character_services as chars_service
 from service.lobby_services import get_users_in_lobby
-from service.location_services import get_locations_for_lobby, has_user_access_to_location
+from service.location_services import get_location_by_id, get_locations_for_lobby, has_user_access_to_location
 
 
 # Create your views here.
@@ -21,10 +21,18 @@ from service.location_services import get_locations_for_lobby, has_user_access_t
 def select_location(request):
     if request.method == 'POST':
         session_manager = SessionManager.get_session_manager(request=request)
-        location = session_manager.get_current_location()
-        if location and has_user_access_to_location(request.user, location):
+        lobby = session_manager.get_current_lobby()
+        try:
+            location = get_location_by_id(location_id=int(request.POST.get('location_id', '')))
+        except (ValueError, OverflowError):
+            location = None
+        if (
+            location and lobby
+            and location.lobby_id == lobby.id
+            and has_user_access_to_location(request.user, location)
+        ):
             session_manager.set_current_location_id(location_id=location.id)
-            return render(request, 'partials/battle_map.html', LocationMapContext.for_location(location).to_dict())
+            return HttpResponse(status=204)
     return HttpResponseBadRequest("Location not found.")
 
 @login_required

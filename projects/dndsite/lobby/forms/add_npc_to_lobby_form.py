@@ -7,7 +7,7 @@ from service.location_services import get_locations_for_lobby
 class AddNPCToLobbyForm(forms.Form):
     entity_base = forms.ModelChoiceField(queryset=None, label="Entity base")
     location = forms.ModelChoiceField(queryset=None, label="Location")
-    count = forms.IntegerField(max_value=30, label="Count")
+    count = forms.IntegerField(min_value=1, max_value=30, label="Count")
     
     def __init__(self, *args, **kwargs):
         lobby = kwargs.pop('lobby', None)
