@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,7 +23,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ie_#84o_#ixvrnj0*4^4*ss7(n41x)pfm0&%$rw&0fyz^y23k('
+# It comes from the DJANGO_SECRET_KEY variable or from the .secret_key file, which git ignores.
+SECRET_KEY_FILE = BASE_DIR / '.secret_key'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY and SECRET_KEY_FILE.is_file():
+    SECRET_KEY = SECRET_KEY_FILE.read_text(encoding='utf-8').strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        f'No secret key. Set DJANGO_SECRET_KEY or create {SECRET_KEY_FILE} with the command: '
+        f'python -c "import secrets, pathlib; pathlib.Path(r\'{SECRET_KEY_FILE}\').write_text(secrets.token_urlsafe(64))"'
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
