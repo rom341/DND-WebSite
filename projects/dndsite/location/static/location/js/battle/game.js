@@ -5,15 +5,12 @@ import {SelectCharacterController} from "../widgets/battle_map_character_selecto
 import { stateReady } from '../../../battlefield/js/battle_state.js';
 import { BattleMediator } from "../services/battle_mediator.js";
 import { SocketService, getBattlefieldSocketUrl } from "../services/socket_service.js";
-import {sendMoveCharacterMessageWS} from "../widgets/move_character_web_socket.js"
 import { GridMath } from "../services/math.js";
 
 
 class Game {
-    constructor(canvasElement, width, height, cellWidth, cellHeight, battleState) {
+    constructor(canvasElement, cellWidth, cellHeight, battleState) {
         this.canvas = canvasElement
-        this.width = width;
-        this.height = height;
         this.battleState = battleState;
         
         this.cellWidth = cellWidth;
@@ -21,13 +18,9 @@ class Game {
         
         this.reloadLocationData();
         this.reloadCharacterPositions();
-        this.initControllers();
         this.initViewport();
+        this.initControllers();
         this.context = this.viewport.getContext();
-    }
-    
-    update() {
-        this.draw();
     }
     
     draw() {
@@ -36,6 +29,8 @@ class Game {
     
     reloadLocationData() {
         this.selectedLocationData = this.battleState.selectedLocationData;
+        this.mapWidth = (this.selectedLocationData.columnsCount + 1) * this.cellWidth; //+1 for labels
+        this.mapHeight = (this.selectedLocationData.rowsCount + 1) * this.cellHeight; //+1 for labels
     }
         
     reloadCharacterPositions() {
@@ -55,9 +50,11 @@ class Game {
 
         this.viewport = new Viewport(this, this.canvas);
         //draw grid
-        this.viewport.onDrawObserver.subscribe((context) => this.background.draw(context));
+        this.viewport.onDrawObserver.subscribe(({ context, visible }) => this.background.draw(context, visible));
         //draw characters
-        this.viewport.onDrawObserver.subscribe((context) => this.characters.forEach(char => char.draw(context)));
+        this.viewport.onDrawObserver.subscribe(({ context, visible }) => {
+            this.characters.filter(char => char.isVisible(visible)).forEach(char => char.draw(context));
+        });
     }
     
     notifyCharacterMove(characterId, targetRow, targetColumn) {
@@ -92,15 +89,13 @@ class Game {
 
 async function runBattleRender() {
     const battleState = await stateReady;
+    if (battleState.selectedLocationData.id === -1) return; // the lobby has no locations yet
     const canvasElement = document.getElementById("canvas-location-view");
 
     const cellWidth = 100;
     const cellHeight = 100;
 
-    canvasElement.width = (battleState.selectedLocationData.columnsCount + 1) * cellWidth; //+1 for labels
-    canvasElement.height = (battleState.selectedLocationData.rowsCount + 1) * cellHeight; //+1 for labels
-    const game = new Game(canvasElement, canvasElement.width, canvasElement.height, cellWidth, cellHeight, battleState);    
-    console.log(game);
+    const game = new Game(canvasElement, cellWidth, cellHeight, battleState);
     
     canvasElement.addEventListener('click', (e) => {
         game.onCanvasClick(e);

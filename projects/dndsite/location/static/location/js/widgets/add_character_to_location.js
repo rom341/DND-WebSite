@@ -1,4 +1,5 @@
 import { LobbyAPI } from '../../../core/js/api/lobby.js';
+import { finishAction } from '../../../core/js/submit_form.js';
 
 async function sendAddcharacterToLocationMessage() {
     const mainContainer = document.getElementById("add-character-to-location-widget-content");
@@ -22,7 +23,7 @@ async function initAddCharacterToLocationForm() {
     document.getElementById('add-character-to-location-widget-button').addEventListener('click', async (e) => {
         try {
             await sendAddcharacterToLocationMessage();
-            window.location.reload();
+            finishAction('Character added');
         } catch (error) {
             window.alert(error.message);
         }

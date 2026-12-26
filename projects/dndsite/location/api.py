@@ -9,6 +9,7 @@ from characters.schemas import CharacterPositionSchema
 from location.models import Location
 from lobby.models import Lobby
 from location.schemas import AddCharacterToLocationSchema
+from service.battle_events import broadcast_location
 from service.errors import GameRuleError
 from service.placement_services import place_character
 from service.role_services import is_game_master
@@ -23,7 +24,7 @@ def add_character(request, addCharacterToLocationSchema: AddCharacterToLocationS
         raise HttpError(403, "Has no GM role")
 
     try:
-        return place_character(
+        position = place_character(
             character=get_object_or_404(Character, id=data.characterId),
             lobby=lobby,
             location=get_object_or_404(Location, id=data.locationId),
@@ -32,3 +33,6 @@ def add_character(request, addCharacterToLocationSchema: AddCharacterToLocationS
         )
     except GameRuleError as error:
         raise HttpError(400, str(error))
+
+    broadcast_location(position.location_id)
+    return position

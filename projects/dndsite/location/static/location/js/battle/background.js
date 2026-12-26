@@ -1,61 +1,49 @@
 export class Background {
     constructor(game) {
         this.game = game;
-        this.cacheCanvas = document.createElement('canvas');
-        this.cacheCtx = this.cacheCanvas.getContext('2d');
-        this.isCached = false;
-
         this.gridLineWidth = 6;
-        this.gridLineHeight = 6;
     }
 
-    renderToCache() {
-        this.cacheCanvas.width = this.game.canvas.width;
-        this.cacheCanvas.height = this.game.canvas.height;
-        
-        this.drawGridLabels(this.cacheCtx);
-        this.drawGrid(this.cacheCtx);
-        this.isCached = true;
+    // Only the visible cells are drawn, so the size of the map does not matter
+    draw(context, visible) {
+        this.drawGridLabels(context, visible);
+        this.drawGrid(context, visible);
     }
 
-    draw(context) {
-        if (!this.isCached) {
-            this.renderToCache();
-        }
-        context.drawImage(this.cacheCanvas, 0, 0);
-    }
-
-    drawGridLabels(context) {
+    drawGridLabels(context, visible) {
+        const { cellWidth, cellHeight } = this.game;
         context.fillStyle = "rgba(255, 255, 255, 1)"; 
         context.font = "30px Arial"; 
-        
         context.textAlign = "center";
         context.textBaseline = "middle";
 
-        for (let row = 1; row < this.game.canvas.height / this.game.cellHeight; row++) {
-            const y = row * this.game.cellHeight + this.game.cellHeight / 2;
-            context.fillText(row - 1, this.game.cellWidth / 2, y);
+        // Row 0 and column 0 of the picture hold the labels
+        if (visible.firstColumn === 0) {
+            for (let row = Math.max(1, visible.firstRow); row <= visible.lastRow; row++) {
+                context.fillText(row - 1, cellWidth / 2, (row + 0.5) * cellHeight);
+            }
         }
-
-        for (let col = 1; col < this.game.canvas.width / this.game.cellWidth; col++) {
-            const x = col * this.game.cellWidth + this.game.cellWidth / 2;
-            context.fillText(col - 1, x, this.game.cellHeight / 2);
+        if (visible.firstRow === 0) {
+            for (let column = Math.max(1, visible.firstColumn); column <= visible.lastColumn; column++) {
+                context.fillText(column - 1, (column + 0.5) * cellWidth, cellHeight / 2);
+            }
         }
     }
 
-    drawGrid(context) {
+    drawGrid(context, visible) {
+        const { cellWidth, cellHeight, mapWidth, mapHeight } = this.game;
+        const lineWidth = Math.max(this.gridLineWidth, visible.pixel); // at least one pixel when zoomed out
+        const left = visible.firstColumn * cellWidth;
+        const top = visible.firstRow * cellHeight;
+        const right = Math.min(mapWidth, (visible.lastColumn + 1) * cellWidth);
+        const bottom = Math.min(mapHeight, (visible.lastRow + 1) * cellHeight);
+
         context.fillStyle = "black";
-        for(var y = this.game.cellHeight; y <= this.game.canvas.height + 1; y += this.game.cellHeight) {
-            context.fillRect(0, y - this.gridLineHeight / 2, this.game.canvas.width, this.gridLineHeight);
+        for (let y = Math.max(cellHeight, top); y <= bottom; y += cellHeight) {
+            context.fillRect(left, y - lineWidth / 2, right - left, lineWidth);
         }
-        for(var x = this.game.cellWidth; x <= this.game.canvas.width + 1; x += this.game.cellWidth) {
-            context.fillRect(x - this.gridLineWidth / 2, 0, this.gridLineWidth, this.game.canvas.height);
+        for (let x = Math.max(cellWidth, left); x <= right; x += cellWidth) {
+            context.fillRect(x - lineWidth / 2, top, lineWidth, bottom - top);
         }
-    }
-
-    getCellOnCords(x, y) {
-        const col = Math.floor(x / this.game.cellWidth) - 1; 
-        const row = Math.floor(y / this.game.cellHeight) - 1;        
-        return [col, row];
     }
 }

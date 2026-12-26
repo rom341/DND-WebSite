@@ -2,10 +2,9 @@ import json
 from channels.generic.websocket import WebsocketConsumer
 from django.template.loader import render_to_string
 from asgiref.sync import async_to_sync
-from battlefield.serializers import LocationSerializer
 from django.utils.safestring import mark_safe
+from service.battle_events import broadcast_location, get_group_name
 from service.errors import GameRuleError
-from service.location_services import get_location_by_id
 from service.placement_services import move_character_by_user
 from service.role_services import is_lobby_member
 
@@ -14,7 +13,7 @@ class MoveCharacterConsumer(WebsocketConsumer):
         #Initiates once when user connects
         self.user = self.scope["user"]
         self.lobby_id = self.scope['url_route']['kwargs']['current_lobby_id']
-        self.chatroom_name = f"lobby_{self.lobby_id}"
+        self.chatroom_name = get_group_name(self.lobby_id)
 
         if not is_lobby_member(self.user, self.lobby_id):
             self.close()
@@ -62,16 +61,10 @@ class MoveCharacterConsumer(WebsocketConsumer):
             self.send_error(str(error))
             return
 
-        async_to_sync(self.channel_layer.group_send)(
-            self.chatroom_name,
-            {'type': 'send_map_update', 'location_id': location.id}
-        )
+        broadcast_location(location.id)
 
     def send_map_update(self, event):
-        location = get_location_by_id(event.get('location_id'))
-        if location is None:
-            return
-        self.send(text_data=json.dumps(LocationSerializer(location).data))
+        self.send(text_data=event['message'])
 
     def send_error(self, message: str):
         message_html = f'<div class="alert alert-danger p-1 small">Error: {message}</div>'

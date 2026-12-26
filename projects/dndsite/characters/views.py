@@ -11,6 +11,7 @@ from django.forms.models import model_to_dict
 from django.contrib import messages
 
 from service import character_services as chars_service
+from service.battle_events import broadcast_location
 from service.errors import GameRuleError
     
 
@@ -102,6 +103,7 @@ def heal_character(request):
             heal_type = form.cleaned_data.get('heal_action_type')
             position = chars_service.get_character_position_in_location(character, current_location)
             chars_service.change_health(character_state=position.character_state, heal_value=heal_value, heal_type=heal_type)
-            return HttpResponse("Successful")
+            broadcast_location(current_location.id)
+            return HttpResponse("Hit points changed")
 
     return HttpResponseBadRequest("Failed")

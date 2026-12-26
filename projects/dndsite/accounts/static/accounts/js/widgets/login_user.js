@@ -1,4 +1,4 @@
-import { AccountAPI } from '../../../core/js/api/account.js';
+import { AccountAPI, goToNextPage } from '../../../core/js/api/account.js';
 
 async function sendLoginUserMessage() {
     const mainContainer = document.getElementById("login-user-widget-content");
@@ -6,9 +6,7 @@ async function sendLoginUserMessage() {
     const usernameElement = mainContainer.querySelector('#id_username');
     const passwordElement = mainContainer.querySelector("#id_password");
     await AccountAPI.loginUser(usernameElement.value, passwordElement.value);
-    // go to previous page
-    const nextUrl = document.referrer || '/';
-    window.location.href = nextUrl;
+    goToNextPage();
 }
 
 async function initLoginUserWidget() {

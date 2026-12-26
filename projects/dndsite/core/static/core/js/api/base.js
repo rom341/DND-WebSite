@@ -40,8 +40,9 @@ export async function apiRequest(url, method = 'GET', data = null) {
         throw new Error(await readErrorMessage(response));
     }
 
+    const text = await response.text();
     return {
-        data: data,
+        data: text ? JSON.parse(text) : null,
         status: response.status
     };
 }

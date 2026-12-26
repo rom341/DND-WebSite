@@ -2,7 +2,7 @@ import { EventObserver } from "../services/event_observer.js";
 import { Vector2, Vector2Math } from "../services/math.js";
 
 export class Viewport {
-    constructor (game, canvas, background) {
+    constructor (game, canvas) {
         this.game = game;
         this.canvas = canvas;
         this.context = this.canvas.getContext("2d");
@@ -10,7 +10,7 @@ export class Viewport {
 
         this.zoom = {
             value: 1,
-            sensivity: 0.01,
+            factor: 1.1,
             max: 2,
             min: 0.2
         }
@@ -26,7 +26,37 @@ export class Viewport {
         this.mouseDownPosition = new Vector2();
         this.wasDragged = false;
 
+        this.fitCanvasToPage();
+        this.showWholeMap();
         this.initEvents();
+    }
+
+    // The canvas has the size of its place on the page, not of the map
+    fitCanvasToPage() {
+        const scale = window.devicePixelRatio || 1;
+        this.canvas.width = Math.max(1, Math.round(this.canvas.clientWidth * scale));
+        this.canvas.height = Math.max(1, Math.round(this.canvas.clientHeight * scale));
+    }
+
+    showWholeMap() {
+        const fit = Math.min(1, this.canvas.width / this.game.mapWidth, this.canvas.height / this.game.mapHeight);
+        this.zoom.min = Math.min(this.zoom.min, fit);
+        this.zoom.value = fit;
+    }
+
+    // Rows and columns on the screen, including row 0 and column 0 with the labels
+    getVisibleCells() {
+        const { cellWidth, cellHeight, mapWidth, mapHeight } = this.game;
+        const offset = this.getOffset();
+        const right = this.canvas.width / this.zoom.value - offset.x;
+        const bottom = this.canvas.height / this.zoom.value - offset.y;
+        return {
+            firstColumn: Math.max(0, Math.floor(-offset.x / cellWidth)),
+            firstRow: Math.max(0, Math.floor(-offset.y / cellHeight)),
+            lastColumn: Math.min(mapWidth / cellWidth, Math.ceil(right / cellWidth)) - 1,
+            lastRow: Math.min(mapHeight / cellHeight, Math.ceil(bottom / cellHeight)) - 1,
+            pixel: 1 / this.zoom.value,
+        };
     }
 
     getContext() {
@@ -38,7 +68,7 @@ export class Viewport {
         this.context.save();
         this.scale_context();
         this.translate_context();
-        this.onDrawObserver.broadcast(this.context);
+        this.onDrawObserver.broadcast({ context: this.context, visible: this.getVisibleCells() });
         this.context.restore();
     }
     
@@ -52,6 +82,10 @@ export class Viewport {
     }
 
     initEvents() {
+        new ResizeObserver(() => {
+            this.fitCanvasToPage();
+            this.draw();
+        }).observe(this.canvas);
         this.canvas.addEventListener("wheel", this.onMouseWheelScroll.bind(this), { passive: false });
         this.canvas.addEventListener("mousedown", this.onMouseDown.bind(this));
         this.canvas.addEventListener("mousemove", this.onMouseMove.bind(this));
@@ -63,8 +97,7 @@ export class Viewport {
         const mouseBefore = this.getMousePosition(e);
 
         const direction = Math.sign(e.deltaY);
-        const oldZoom = this.zoom.value;
-        this.zoom.value -= direction * this.zoom.sensivity;
+        this.zoom.value *= this.zoom.factor ** -direction;
         this.zoom.value = Math.max(this.zoom.min, Math.min(this.zoom.value, this.zoom.max));
 
         const mouseAfter = this.getMousePosition(e);

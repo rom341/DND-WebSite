@@ -1,4 +1,4 @@
-import { AccountAPI } from '../../../core/js/api/account.js';
+import { AccountAPI, goToNextPage } from '../../../core/js/api/account.js';
 
 async function sendRegisterUserMessage() {
     const mainContainer = document.getElementById("register-user-widget-content");
@@ -22,9 +22,7 @@ async function sendRegisterUserMessage() {
         lastnameElement.value
     );
 
-    // go to previous page
-    const nextUrl = document.referrer || '/';
-    window.location.href = nextUrl;
+    goToNextPage();
 }
 
 async function initRegisterUserWidget() {

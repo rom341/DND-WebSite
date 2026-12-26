@@ -53,7 +53,7 @@ async function initBattleState() {
     return battleState;
 }
 
-export function updateSelectedLocation(newSelectedLocationId) {
+function updateSelectedLocation(newSelectedLocationId) {
     if (!newSelectedLocationId) 
         return;
 
@@ -76,7 +76,7 @@ export function updateLocationData(rawLocationData) {
         
         // console.log(`Location ${updatedLocation.id} updated successfully.`);
     } else {
-        battleState.lobbyData.locations.push(rawLocationData);
+        battleState.lobbyData.locations.push(updatedLocation);
     }
 }
 

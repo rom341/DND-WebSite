@@ -1,9 +1,8 @@
-import { stateReady } from '../../../battlefield/js/battle_state.js';
-
 export class Character {
     constructor(game, characterPosition) {
         this.game = game;
-        this.id = characterPosition.character;
+        this.id = characterPosition.character_state.character.id;
+        this.name = characterPosition.character_state.character.character_name;
         this.row = characterPosition.row;
         this.column = characterPosition.column;
 
@@ -16,10 +15,6 @@ export class Character {
         this.columnShift = 1;
 
         this.playerSpriteSheetElement = document.getElementById("player-sprite-sheet");
-    }
-
-    update() {
-
     }
 
     draw(context) {
@@ -39,7 +34,23 @@ export class Character {
             centerX, centerY, 
             this.destinationSpriteWidth, this.destinationSpriteHeight
         ); 
+        this.drawName(context, columnPosX, rowPosY);
     }
 
+    drawName(context, x, y) {
+        const height = this.game.cellHeight / 4;
+        context.fillStyle = "rgba(0, 0, 0, 0.7)";
+        context.fillRect(x, y + this.game.cellHeight - height, this.game.cellWidth, height);
+        context.fillStyle = "white";
+        context.font = `${height * 0.8}px Arial`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(this.name, x + this.game.cellWidth / 2, y + this.game.cellHeight - height / 2, this.game.cellWidth - 6);
+    }
 
+    isVisible(visible) {
+        const row = this.row + this.rowShift;
+        const column = this.column + this.columnShift;
+        return row >= visible.firstRow && row <= visible.lastRow && column >= visible.firstColumn && column <= visible.lastColumn;
+    }
 }

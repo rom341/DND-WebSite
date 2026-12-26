@@ -61,7 +61,7 @@ def test_forms_post_to_their_url(game, form_id, url):
 
 def test_current_hit_points_are_shown(game):
     client = http(game.player, game.lobby, game.location)
-    assert "HP: 10/20" in client.get("/battlefield/").content.decode()
+    assert 'HP: <span class="current-hit-points">10</span>/20' in client.get("/battlefield/").content.decode()
     client.post("/characters/heal_cahracter/", {"character": game.player_character.id, "heal_action_type": 1, "health_value": 0})
     assert "HP: 20" in client.get("/characters/my_characters_list/").content.decode()
 

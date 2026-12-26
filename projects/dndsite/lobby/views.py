@@ -3,14 +3,13 @@ from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.urls import reverse
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from core.managers.SessionManager import SessionManager
 from lobby.forms.add_character_to_lobby_form import AddCharacterToGroupForm
 from lobby.forms.add_npc_to_lobby_form import AddNPCToLobbyForm
-from battlefield.utils.contexts.battlefield_context import BattleieldContextContainer
-from battlefield.utils.contexts.location_map_context import LocationMapContext
 from battlefield.utils.decorators import game_master_required
 from service import lobby_services
+from service.battle_events import broadcast_location
 from service.errors import GameRuleError
 from service.lookup import find_by_id
 from service.placement_services import place_character, place_npcs
@@ -44,14 +43,6 @@ def lobby(request):
 
     return render(request, 'lobby.html', data)
 
-def _render_battle_map(request, lobby, location, form):
-    context_container = BattleieldContextContainer(
-        current_lobby=lobby,
-        location_map_context=LocationMapContext.for_location(location),
-        add_character_form=form
-    )
-    return render(request, 'partials/battle_map.html', context_container.get_context())
-
 @login_required
 @game_master_required
 def add_character_to_lobby(request):
@@ -70,7 +61,8 @@ def add_character_to_lobby(request):
                 )
             except GameRuleError as error:
                 return HttpResponseBadRequest(str(error))
-            return _render_battle_map(request, lobby, location, form)
+            broadcast_location(location.id)
+            return HttpResponse("Character added")
     return HttpResponseBadRequest("Invalid request.")
 
 
@@ -86,5 +78,6 @@ def add_npc_to_lobby(request):
                 place_npcs(request.user, form.cleaned_data['entity_base'], form.cleaned_data['count'], lobby, location)
             except GameRuleError as error:
                 return HttpResponseBadRequest(str(error))
-            return _render_battle_map(request, lobby, location, form)
+            broadcast_location(location.id)
+            return HttpResponse("NPC added")
     return HttpResponseBadRequest("Invalid request.")

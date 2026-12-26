@@ -7,7 +7,7 @@
 
     <label>level: {{character.level}}</label><br>
 
-    <label>HP: {% if character_position %}{{character_position.character_state.current_hit_points}}/{% endif %}{{character.max_hit_points}}</label>
+    <label>HP: {% if character_position %}<span class="current-hit-points">{{character_position.character_state.current_hit_points}}</span>/{% endif %}{{character.max_hit_points}}</label>
     <label>AC: {{character.armor_class}}</label>
     <label>MS: {{character.movement_speed}}</label>
   </div>
