@@ -1,8 +1,8 @@
 from django import forms
-from django.db.models import QuerySet
 from location.models import Location
 from characters.models import Character
-from lobby.models import Lobby
+from service.lobby_services import get_characters_available_to_add
+from service.location_services import get_locations_for_lobby
 
 class AddCharacterToGroupForm(forms.Form):
     character_id = forms.ModelChoiceField(queryset=None, label="Character")
@@ -14,13 +14,8 @@ class AddCharacterToGroupForm(forms.Form):
         lobby = kwargs.pop('lobby', None)
         super().__init__(*args, **kwargs)
         if lobby:
-            users_in_lobby = Lobby.objects.get_users_in_lobby(lobby)
-            characters_in_lobby = Lobby.objects.get_characters_in_lobby(lobby)
-            character_in_lobby_ids = characters_in_lobby.values_list('id', flat=True)
-            
-            # Filter characters to only those whose users are in the lobby and not already in the lobby
-            self.fields['character_id'].queryset = Character.objects.filter(user__in=users_in_lobby).exclude(id__in=character_in_lobby_ids)
-            self.fields['location_id'].queryset = Location.objects.get_locations_for_lobby(lobby)
+            self.fields['character_id'].queryset = get_characters_available_to_add(lobby)
+            self.fields['location_id'].queryset = get_locations_for_lobby(lobby)
         else:
             self.fields['character_id'].queryset = Character.objects.none()
             self.fields['location_id'].queryset = Location.objects.none()

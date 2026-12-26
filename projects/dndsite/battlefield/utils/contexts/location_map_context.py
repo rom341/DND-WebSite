@@ -6,7 +6,7 @@ from django.db.models.query import QuerySet
 
 from characters.models import CharacterPosition
 from location.models import Location
-from django.forms.models import model_to_dict
+from service.character_services import get_all_character_positions_in_location
 
 
 @dataclass
@@ -27,10 +27,11 @@ class LocationMapContext:
         result = asdict(self)
         return result
     
-    def to_dict_full(self):
-        result = asdict(self)
-        result["current_location"] = model_to_dict(self.current_location)
-        result["character_positions"] = [model_to_dict(pos) for pos in self.character_positions]
-        result['cols_range'] = list(self.cols_range)
-        result['rows_range'] = list(self.rows_range)
-        return result
+    @classmethod
+    def for_location(cls, location: Optional[Location]) -> "LocationMapContext":
+        return cls(
+            current_location=location,
+            rows_count=location.rows_count if location else 0,
+            cols_count=location.columns_count if location else 0,
+            character_positions=get_all_character_positions_in_location(location)
+        )

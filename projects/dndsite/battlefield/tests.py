@@ -1,3 +1,7 @@
-from django.test import TestCase
+import pytest
 
-# Create your tests here.
+@pytest.mark.django_db  
+class TestBattlefieldViews:
+    def test_battlefield_view(self):
+        pass
+

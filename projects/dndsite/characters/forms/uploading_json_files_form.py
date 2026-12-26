@@ -30,7 +30,7 @@ class JsonUploadForm(forms.Form):
             # Read the file and decode it as text (utf-8)
             file_content = file.read().decode('utf-8')
             json.loads(file_content)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):
             # If json.loads() raises an error, the JSON is "broken"
             raise forms.ValidationError("Failed to parse JSON. The file is corrupted or has an invalid format.")
         except UnicodeDecodeError:

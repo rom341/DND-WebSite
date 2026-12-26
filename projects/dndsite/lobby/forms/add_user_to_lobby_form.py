@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 
-from lobby.models import Lobby
+from service.lobby_services import get_users_outside_lobby
 
 class AddUserToLobbyForm(forms.Form):
     user_id = forms.ModelChoiceField(queryset=User.objects.all(), label="User")
@@ -10,8 +10,6 @@ class AddUserToLobbyForm(forms.Form):
         lobby = kwargs.pop('lobby', None)
         super().__init__(*args, **kwargs)
         if lobby:
-            users = Lobby.objects.get_users_in_lobby(lobby)
-            existing_user_ids = users.values_list('id', flat=True)
-            self.fields['user_id'].queryset = User.objects.exclude(id__in=existing_user_ids)
+            self.fields['user_id'].queryset = get_users_outside_lobby(lobby)
         else:
             self.fields['user_id'].queryset = User.objects.none()

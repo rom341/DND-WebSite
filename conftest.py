@@ -8,7 +8,7 @@ import django
 django.setup()
 
 
-from tests.fixtures import (
+from fixtures.test_fixtures import (
     use_fast_password_hasher,
     client,
     user_credentials_admin,

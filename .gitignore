@@ -1,5 +1,4 @@
-venv
-.venv
+*venv*
 *.pyc
 *.sqlite3
 __pycache__
@@ -10,3 +9,6 @@ __pycache__
 
 **/migrations/*
 !**/migrations/__init__.py
+
+# Local code reviews: they describe unfixed vulnerabilities, never publish
+CODE_REVIEW*.md

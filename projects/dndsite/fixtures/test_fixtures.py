@@ -1,12 +1,11 @@
 import pytest
-from rest_framework.test import APIClient
-from rest_framework.authtoken.models import Token
 from django.contrib.auth.models import User
+from rest_framework.test import APIClient
 
+# Import from local models using relative imports
 from characters.models import Character, EntityBase
-from lobby.models import DefaultRoles, Lobby, LobbyMembershipUser, LobbyRole
-from location.models import Location
-from service.role_services import get_gm_role
+from lobby.models import DefaultRoles, LobbyRole
+from service import lobby_services, location_services
 from service import character_services as chars_service
 
 from django.conf import settings
@@ -70,8 +69,8 @@ def default_test_characters_list(db, default_test_users_list):
 @pytest.fixture
 def default_test_roles_list(db):
     roles = [
-    LobbyRole.objects.create_role(DefaultRoles.GAME_MASTER.value),
-    LobbyRole.objects.create_role(DefaultRoles.PLAYER.value)
+    LobbyRole.objects.create(name=DefaultRoles.GAME_MASTER.value),
+    LobbyRole.objects.create(name=DefaultRoles.PLAYER.value)
     ]
     
     return roles
@@ -81,9 +80,8 @@ def default_test_lobbys_list(db, default_test_roles_list, default_test_users_lis
     lobbys = []
     for user in default_test_users_list:
         for i in range(2):
-            lobby = Lobby.objects.create_lobby(f"{user.username}_lobby_{i}")
-            userMembership = Lobby.objects.add_user_to_lobby(user, lobby)
-            a = LobbyMembershipUser.objects.set_role(userMembership, get_gm_role())
+            lobby = lobby_services.create_lobby(f"{user.username}_lobby_{i}")
+            lobby_services.add_user_as_gm_to_lobby(user, lobby)
             lobbys.append(lobby)
             
     return lobbys
@@ -93,7 +91,7 @@ def default_test_locations_list(db, default_test_lobbys_list):
     locations = []
     for lobby in default_test_lobbys_list:
         for i in range(2):
-            location = Location.objects.create_location(
+            location = location_services.create_location(
                 name=f"{lobby.name}_location_{i}",
                 lobby=lobby,
             )

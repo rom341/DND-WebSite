@@ -1,62 +1,78 @@
-from characters.templates import CharacterTemplate, CharacterStatsTemplate, CharacterMoneyTemplate, CharacterSpellCirclesSlotsTemplate
+import json
 
-def longstory_character_importer(data):
-    """Достаёт необходимые данные из json (long-story) и создаёт персонажа."""
+from service.errors import GameRuleError
 
-    new_spell_circles_slots = CharacterSpellCirclesSlotsTemplate()
-    new_spell_circles_slots.circle_1 = data.get('spells',{}).get('slots-1',{}).get('value',0)
-    new_spell_circles_slots.circle_2 = data.get('spells',{}).get('slots-2',{}).get('value',0)
-    new_spell_circles_slots.circle_3 = data.get('spells',{}).get('slots-3',{}).get('value',0)
-    new_spell_circles_slots.circle_4 = data.get('spells',{}).get('slots-4',{}).get('value',0)
-    new_spell_circles_slots.circle_5 = data.get('spells',{}).get('slots-5',{}).get('value',0)
-    new_spell_circles_slots.circle_6 = data.get('spells',{}).get('slots-6',{}).get('value',0)
-    new_spell_circles_slots.circle_7 = data.get('spells',{}).get('slots-7',{}).get('value',0)
-    new_spell_circles_slots.circle_8 = data.get('spells',{}).get('slots-8',{}).get('value',0)
-    new_spell_circles_slots.circle_9 = data.get('spells',{}).get('slots-9',{}).get('value',0)
-
-    new_money_bag = CharacterMoneyTemplate()
-    new_money_bag.copper_coins = data.get('coins',{}).get('cp',{}).get('value',0)
-    new_money_bag.silver_coins = data.get('coins',{}).get('sp',{}).get('value',0)
-    new_money_bag.electrum_coins = data.get('coins',{}).get('ep',{}).get('value',0)
-    new_money_bag.gold_coins = data.get('coins',{}).get('gp',{}).get('value',0)
-    new_money_bag.platinum_coins = data.get('coins',{}).get('pp',{}).get('value',0)
-
-    new_stats = CharacterStatsTemplate()
-    new_stats.strength = data.get('stats',{}).get('str',{}).get('score',10)
-    new_stats.dexterity = data.get('stats',{}).get('dex',{}).get('score',10)
-    new_stats.constitution = data.get('stats',{}).get('con',{}).get('score',10)
-    new_stats.intelligence = data.get('stats',{}).get('int',{}).get('score',10)
-    new_stats.wisdom = data.get('stats',{}).get('wis',{}).get('score',10)
-    new_stats.charisma = data.get('stats',{}).get('cha',{}).get('score',10)
-
-    new_character = CharacterTemplate()
-    new_character.character_name = data.get('name',{}).get('value',None)
-
-    new_character.character_class = data.get('info',{}).get('charClass',{}).get('value',None)
-    new_character.character_sub_class = data.get('info',{}).get('charSubclass',{}).get('value',None)
-    new_character.level = data.get('info',{}).get('level',{}).get('value',1)
-    new_character.experience = data.get('info',{}).get('experience',{}).get('value',0)
-    if not new_character.experience:
-        new_character.experience = 0
-
-    new_character.race = data.get('info',{}).get('race',{}).get('value',None)
-    new_character.alignment = data.get('info',{}).get('alignment',{}).get('value',None)
-
-    new_character.size = data.get('info',{}).get('size',{}).get('value',None)
-    new_character.age = data.get('subInfo',{}).get('age',{}).get('value',0)
-    if not new_character.age:
-        new_character.age = 0
-    new_character.height = data.get('subInfo',{}).get('height',{}).get('value',0)
-    new_character.weight = data.get('subInfo',{}).get('weight',{}).get('value',0)
-
-    new_character.max_hit_points = data.get('vitality',{}).get('hp-max',{}).get('value',0)
-    new_character.current_hit_points = data.get('vitality',{}).get('hp-current',{}).get('value',0)
-    new_character.movement_speed = data.get('vitality',{}).get('speed',{}).get('value',30)
-    new_character.armor_class = data.get('vitality',{}).get('ac',{}).get('value',10)
-
-    new_character.money = new_money_bag
-    new_character.stats = new_stats
-    new_character.spell_circle_slots = new_spell_circles_slots
+MAX_NUMBER = 1_000_000_000
 
 
-    return new_character
+def parse_longstory_character(file_content: str) -> dict:
+    """Read a Long Story Short export: arguments of character_services.create_player_character."""
+    try:
+        data = json.loads(json.loads(file_content)['data'])
+    except (ValueError, TypeError, KeyError, RecursionError):
+        raise GameRuleError("This is not a Long Story Short character file.") from None
+
+    name = _text(data, 'name', 'value')
+    if not name:
+        raise GameRuleError("The character in the file has no name.")
+
+    return {
+        'entity_base_fields': {
+            'entity_base_name': name,
+            'character_class': _text(data, 'info', 'charClass', 'value'),
+            'character_sub_class': _text(data, 'info', 'charSubclass', 'value'),
+            'race': _text(data, 'info', 'race', 'value'),
+            'alignment': _text(data, 'info', 'alignment', 'value'),
+            'size': _text(data, 'info', 'size', 'value'),
+            'age': _number(data, 'subInfo', 'age', 'value', default=0),
+            'height': _text(data, 'subInfo', 'height', 'value'),
+            'weight': _text(data, 'subInfo', 'weight', 'value'),
+        },
+        'character_fields': {
+            'level': _number(data, 'info', 'level', 'value', default=1),
+            'experience': _number(data, 'info', 'experience', 'value', default=0),
+            'max_hit_points': _number(data, 'vitality', 'hp-max', 'value', default=0),
+            'movement_speed': _number(data, 'vitality', 'speed', 'value', default=30),
+            'armor_class': _number(data, 'vitality', 'ac', 'value', default=10),
+        },
+        'stats': {
+            'strength': _number(data, 'stats', 'str', 'score', default=10),
+            'dexterity': _number(data, 'stats', 'dex', 'score', default=10),
+            'constitution': _number(data, 'stats', 'con', 'score', default=10),
+            'intelligence': _number(data, 'stats', 'int', 'score', default=10),
+            'wisdom': _number(data, 'stats', 'wis', 'score', default=10),
+            'charisma': _number(data, 'stats', 'cha', 'score', default=10),
+        },
+        'money': {
+            'copper_coins': _number(data, 'coins', 'cp', 'value', default=0),
+            'silver_coins': _number(data, 'coins', 'sp', 'value', default=0),
+            'electrum_coins': _number(data, 'coins', 'ep', 'value', default=0),
+            'gold_coins': _number(data, 'coins', 'gp', 'value', default=0),
+            'platinum_coins': _number(data, 'coins', 'pp', 'value', default=0),
+        },
+        'spell_circle_slots': {
+            f'circle_{circle}': _number(data, 'spells', f'slots-{circle}', 'value', default=0)
+            for circle in range(1, 10)
+        },
+    }
+
+
+def _value(data, *path):
+    for key in path:
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
+def _text(data, *path) -> str | None:
+    value = _value(data, *path)
+    return None if value is None or isinstance(value, (dict, list)) else str(value).strip()
+
+
+def _number(data, *path, default: int) -> int:
+    try:
+        number = int(_value(data, *path))
+    except (ValueError, TypeError, OverflowError):
+        return default
+    return number if abs(number) <= MAX_NUMBER else default

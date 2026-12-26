@@ -1,7 +1,9 @@
 from django.contrib import admin
 
-from characters.models import EntityBase, Character, CharacterState, CharacterPosition 
-from characters.models import CharacterStats, CharacterMoney, CharacterSpellCircleSlots, CharacterSkills, CharacterSpells
+from .models import (
+    EntityBase, Character, CharacterState, CharacterPosition,
+    CharacterStats, CharacterMoney, CharacterSpellCircleSlots, CharacterSkills, CharacterSpells
+)
 
 # Register your models here.
 admin.site.register(CharacterStats)

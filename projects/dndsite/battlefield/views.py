@@ -1,65 +1,30 @@
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponseBadRequest
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from core.managers.SessionManager import SessionManager
 from lobby.forms.add_character_to_lobby_form import AddCharacterToGroupForm
 from lobby.forms.add_npc_to_lobby_form import AddNPCToLobbyForm
 from lobby.forms.add_user_to_lobby_form import AddUserToLobbyForm
 from battlefield.forms.create_location_form import CreateLocationForm
 from battlefield.forms.move_character_form import MoveCharacterForm
-from location.models import Location
 from battlefield.utils.contexts.battlefield_context import BattleieldContextContainer
-from battlefield.utils.contexts.character_position_context import CharacterPositionContextContainer
 from battlefield.utils.contexts.location_map_context import LocationMapContext
-from battlefield.utils.contexts.locations_list_context import LocationsListContext
-from battlefield.utils.decorators import game_master_required, lobby_id_in_session_required, lobby_membership_required
+from battlefield.utils.decorators import lobby_id_in_session_required, lobby_membership_required
 from characters.forms.heal_character_form import HealCharacterForm
-from characters.models import Character, CharacterPosition
-from lobby.models import Lobby
+from service import character_services as chars_service
+from service.lobby_services import get_users_in_lobby
+from service.location_services import get_locations_for_lobby, has_user_access_to_location
 
 
 # Create your views here.
 @login_required
-@game_master_required
-def create_location(request):
-    if request.method == 'POST':
-        session_manager = SessionManager.get_session_manager(request=request)
-        lobby = session_manager.get_current_lobby()
-        form = CreateLocationForm(request.POST)
-        if form.is_valid():
-            form.instance.lobby = lobby
-            form.save()
-            context = LocationsListContext(
-                locations_list=Location.objects.get_locations_for_lobby(lobby)
-            )
-            session_manager.set_current_location_id(location_id=context.locations_list[0].id)
-            return render(request, 'partials/locations_list.html', context.to_dict())
-    else:
-        return HttpResponseBadRequest("Invalid request method.")
-    
-@login_required
 def select_location(request):
     if request.method == 'POST':
         session_manager = SessionManager.get_session_manager(request=request)
-        location_id = session_manager.get_current_location_id()
         location = session_manager.get_current_location()
-        if location and Location.objects.is_user_has_access_to_location(request.user, location):
-            request.session['current_location_id'] = location.id
-            
-            character_positions_context_container = CharacterPositionContextContainer(
-                character_positions=CharacterPosition.objects.get_all_character_positions_in_location(location)
-            )
-            
-            location_map_context_container = LocationMapContext(
-                current_location=location,
-                rows_count=location.rows_count,
-                cols_count=location.columns_count,
-                character_positions=character_positions_context_container.character_positions
-            )
-            context = location_map_context_container.to_dict()
-
-            session_manager.set_current_location_id(location_id=location_id)
-            return render(request, 'partials/battle_map.html', context)
+        if location and has_user_access_to_location(request.user, location):
+            session_manager.set_current_location_id(location_id=location.id)
+            return render(request, 'partials/battle_map.html', LocationMapContext.for_location(location).to_dict())
     return HttpResponseBadRequest("Location not found.")
 
 @login_required
@@ -71,10 +36,11 @@ def battlefield(request:  HttpRequest):
     current_location_id = session_manager.get_current_location_id()
     current_location = session_manager.get_current_location()
     
-    characters_in_current_location = []
-    locations_list = []
-    rows_count = 0
-    cols_count = 0
+    # The location in the session may belong to a previously selected lobby
+    if current_location is None or current_location.lobby_id != lobby.id:
+        current_location_id = None
+        current_location = None
+
     move_character_form = None
     add_character_form = None
     add_npc_form = None
@@ -82,44 +48,30 @@ def battlefield(request:  HttpRequest):
     heal_character_form = None
     create_location_form = CreateLocationForm()
 
-    locations_list = Location.objects.get_locations_for_lobby(lobby)
+    locations_list = get_locations_for_lobby(lobby)
     if locations_list and not current_location_id:
         current_location_id = locations_list.first().id
         current_location = locations_list.first()
 
     if current_location_id and current_location:        
-        rows_count = current_location.rows_count
-        cols_count = current_location.columns_count
-
-        characters_available_for_current_user = Character.objects.get_characters_available_for_user_in_location(user=request.user, location=current_location)
+        characters_available_for_current_user = chars_service.get_characters_available_for_user_in_location(user=request.user, location=current_location)
 
         move_character_form = MoveCharacterForm(available_characters=characters_available_for_current_user)
         heal_character_form = HealCharacterForm(available_characters=characters_available_for_current_user)
         add_character_form = AddCharacterToGroupForm(lobby=lobby)
         add_npc_form = AddNPCToLobbyForm(lobby=lobby)
     
-    character_positions_context_container = CharacterPositionContextContainer(
-        character_positions=CharacterPosition.objects.get_all_character_positions_in_location(current_location)
-    )
-    
-    location_context_container = LocationMapContext(
-        current_location=current_location,
-        rows_count=rows_count,
-        cols_count=cols_count,
-        character_positions=character_positions_context_container.character_positions
-    )
-    
     battlefield_context_container = BattleieldContextContainer(
         current_lobby=lobby,
         locations_list=locations_list,
-        users_list=Lobby.objects.get_users_in_lobby(lobby),
+        users_list=get_users_in_lobby(lobby),
         move_character_form=move_character_form,
         add_character_form=add_character_form,
         add_npc_form=add_npc_form,
         add_user_form=add_user_form,
         create_location_form=create_location_form,
         heal_character_form=heal_character_form,
-        location_map_context=location_context_container
+        location_map_context=LocationMapContext.for_location(current_location)
     )
     context = battlefield_context_container.get_context()
     session_manager.set_current_location_id(location_id=current_location_id)

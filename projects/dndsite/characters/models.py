@@ -1,16 +1,11 @@
-from typing import Optional
-
 from django.db import models
 from django.contrib.auth.models import User
 
-from core.managers.UniversalManager import UniversalManager
 from lobby.models import Lobby
 from location.models import Location
 
 # Create your models here.
 class CharacterSpells(models.Model):
-    objects: UniversalManager = UniversalManager()
-    
     spell_name = models.CharField(max_length=50)
     atack_roll = models.CharField(max_length=10)
     damage_dice = models.CharField(max_length=10)
@@ -24,8 +19,6 @@ class CharacterSpells(models.Model):
          return f"ID{self.id}: {self.spell_name}"
 
 class CharacterSkills(models.Model):
-    objects: UniversalManager = UniversalManager()
-    
     skill_name = models.CharField(max_length=50)
     atack_roll = models.CharField(max_length=10)
     damage_dice = models.CharField(max_length=10)
@@ -39,8 +32,6 @@ class CharacterSkills(models.Model):
          return f"ID{self.id}: {self.skill_name}"
 
 class CharacterSpellCircleSlots(models.Model):
-    objects: UniversalManager = UniversalManager()
-    
     circle_1 = models.IntegerField(default=0)
     circle_2 = models.IntegerField(default=0)
     circle_3 = models.IntegerField(default=0)
@@ -55,8 +46,6 @@ class CharacterSpellCircleSlots(models.Model):
         return f"ID{self.id}: Circles Slots - 1:{self.circle_1}, 2:{self.circle_2}, 3:{self.circle_3}, 4:{self.circle_4}, 5:{self.circle_5}, 6:{self.circle_6}, 7:{self.circle_7}, 8:{self.circle_8}, 9:{self.circle_9}"
     
 class CharacterMoney(models.Model):
-    objects: UniversalManager = UniversalManager()
-    
     copper_coins = models.IntegerField(default=0)
     silver_coins = models.IntegerField(default=0)
     electrum_coins = models.IntegerField(default=0)
@@ -67,8 +56,6 @@ class CharacterMoney(models.Model):
         return f"ID{self.id}: {self.copper_coins} CC, {self.silver_coins} SC, {self.electrum_coins} EC, {self.gold_coins} GC, {self.platinum_coins} PC"
 
 class CharacterStats(models.Model):
-    objects: UniversalManager = UniversalManager()
-    
     strength = models.IntegerField(default=0)
     """Main character stat СИЛА"""
     dexterity = models.IntegerField(default=0)
@@ -103,23 +90,6 @@ class EntityBase(models.Model):
             fields = [f"{field.name}: {getattr(self, field.name)}" for field in self._meta.fields]
             return f"EntityBase({', '.join(fields)})"
 
-    def is_equal_to_template(self, template):
-        field_names = [f.name for f in self._meta.fields if not f.primary_key]
-        
-        stats_data = []
-        for field in field_names:
-            if hasattr(template, field):
-                val_self = getattr(self, field)
-                val_temp = getattr(template, field)
-
-                if val_self is None: val_self = ''
-                if val_temp is None: val_temp = ''
-
-                is_equal = str(val_self).strip() == str(val_temp).strip()
-                
-                stats_data.append(is_equal)
-        return all(stats_data)
-
 class HealActionType:
     Heal = 1
     Damage = 2
@@ -130,8 +100,6 @@ class HealActionType:
     ]
 
 class Character(models.Model):
-    objects = models.Manager()  # Use default manager instead of controller
-
     user = models.ForeignKey(User, related_name='characters', on_delete=models.CASCADE)
     character_name = models.CharField(max_length=100)
     entity_base = models.ForeignKey(EntityBase, related_name='character', on_delete=models.CASCADE, null=True, blank=True)
@@ -149,8 +117,6 @@ class Character(models.Model):
         return f"ID{self.id}: {self.character_name} (HP: {self.max_hit_points}, AC: {self.armor_class}, MS: {self.movement_speed})"
         
 class CharacterState(models.Model):
-    objects = models.Manager()  # Use default manager instead of controller
-
     character = models.ForeignKey(Character, related_name='states', on_delete=models.CASCADE)
     lobby = models.ForeignKey(Lobby, related_name='character_states', on_delete=models.CASCADE)
     current_hit_points = models.IntegerField(default=0)
@@ -159,8 +125,6 @@ class CharacterState(models.Model):
         unique_together = ('character', 'lobby')
     
 class CharacterPosition(models.Model):
-    objects = models.Manager()  # Use default manager instead of controller
-
     character_state = models.ForeignKey(CharacterState, on_delete=models.CASCADE, related_name='position')
     location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name='character_positions')
     row = models.IntegerField(default=0)

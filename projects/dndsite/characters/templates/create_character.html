@@ -15,7 +15,7 @@
                         <option value="-1" selected="selected">None</option>
                         {% for template in all_character_templates_list %}
                             <option value="{{template.id}}">
-                                {{template.entity_base_name}} [{{template.race}}] ({{template.max_hit_points}} HP, {{template.armor_class}} AC)
+                                {{template.entity_base_name}} [{{template.race}}]
                             </option>
                         {% endfor %}
                     </select>
@@ -91,6 +91,21 @@
                             <div class="col input-group">
                                 <span class="input-group-text col-6" for="experience_points">Exp:</span>
                                 <input class="form-control numeric_input_no_arrows text-end" type="number" id="experience_points" name="experience_points" value="0">
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Max HP:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="max_hit_points" name="max_hit_points" value="10" required>
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Armor Class:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="armor_class" name="armor_class" value="10" required>
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Speed:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="movement_speed" name="movement_speed" value="30" required>
                             </div>
                         </div>
                     </div>

@@ -1,7 +1,7 @@
 from django.http import HttpRequest
 
-from location.models import Location
-from lobby.models import Lobby
+from service.lobby_services import get_lobby_by_id
+from service.location_services import get_location_by_id
 
 
 class SessionManager:
@@ -18,7 +18,7 @@ class SessionManager:
         self.session[self._current_lobby_id] = lobby_id
     
     def get_current_lobby(self):
-        return Lobby.objects.get_lobby_by_id(lobby_id=self.get_current_lobby_id())
+        return get_lobby_by_id(lobby_id=self.get_current_lobby_id())
     
     def get_current_location_id(self):
         return self.session.get(self._current_location_id)
@@ -27,7 +27,7 @@ class SessionManager:
         self.session[self._current_location_id] = location_id
     
     def get_current_location(self):
-        return Location.objects.get_location_by_id(location_id=self.get_current_location_id())
+        return get_location_by_id(location_id=self.get_current_location_id())
     
     @staticmethod
     def get_session_manager(request: HttpRequest) -> "SessionManager":
