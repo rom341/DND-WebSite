@@ -9,6 +9,7 @@ from characters.models import (
 from characters.utils.importers.longstory_character_importer import parse_longstory_character
 from lobby.models import Lobby
 from location.models import Location
+from service.lookup import find_by_id
 from service.role_services import is_game_master, is_lobby_member
 
 MIN_HIT_POINTS = -10000
@@ -22,27 +23,22 @@ def create_entity_base(entity_base_name: str, character_class: str = None, race:
         alignment=alignment, size=size, age=age, height=height, weight=weight, mastery=mastery
     )
 
-def get_entity_base_by_id(id: int) -> EntityBase:
-    return EntityBase.objects.get(id=id)
-
 def get_all_entity_bases() -> list[EntityBase]:
     return EntityBase.objects.all()
 
-def create_npc(user, entity_base: EntityBase, count: int = 1, taken_names=()) -> list[Character]:
+def create_npc(user, entity_base: EntityBase, count: int = 1, taken_names=(), **numbers) -> list[Character]:
     """Numbered names, so that the GM can tell several identical NPCs apart."""
-    numbers = (number for number in itertools.count(1) if _get_npc_name(entity_base, number) not in taken_names)
-    return [
-        create_character_for_npc(user, entity_base, _get_npc_name(entity_base, number))
-        for number in itertools.islice(numbers, count)
-    ]
+    names = (_get_npc_name(entity_base, number) for number in itertools.count(1))
+    free_names = itertools.islice((name for name in names if name not in taken_names), count)
+    return [create_character_for_npc(user, entity_base, name, **numbers) for name in free_names]
 
 def _get_npc_name(entity_base: EntityBase, number: int) -> str:
     suffix = f" {number}"
     max_length = Character._meta.get_field('character_name').max_length
     return f"npc_{entity_base.entity_base_name}"[:max_length - len(suffix)] + suffix
 
-def get_character_by_id(character_id: int) -> Character:
-    return Character.objects.get(id=character_id)
+def get_character_by_id(character_id: int) -> Character | None:
+    return find_by_id(Character.objects.all(), character_id)
 
 def get_user_characters(user):
     return Character.objects.filter(user=user).select_related('entity_base')
@@ -56,11 +52,12 @@ def create_character(user, character_name: str, entity_base_id: int, level: int 
         is_npc=is_npc, money=money, stats=stats, spell_circle_slots=spell_circle_slots
     )
 
-def create_character_for_npc(user, entity_base: EntityBase, name: str | None = None):
-    # EntityBase has no hit points: the GM sets them for each NPC in the admin
+def create_character_for_npc(user, entity_base: EntityBase, name: str | None = None,
+    max_hit_points: int = 0, armor_class: int = 0, movement_speed: int = NPC_MOVEMENT_SPEED):
     return Character.objects.create(
         user=user, character_name=name or f"npc_{entity_base.entity_base_name}"[:100],
-        entity_base_id=entity_base.id, max_hit_points=0, movement_speed=NPC_MOVEMENT_SPEED, is_npc=True
+        entity_base_id=entity_base.id, max_hit_points=max_hit_points, armor_class=armor_class,
+        movement_speed=movement_speed, is_npc=True
     )
 
 def resolve_entity_base(selected_id: int | None, fields: dict) -> EntityBase:
@@ -145,13 +142,6 @@ def create_character_position(character_state: CharacterState, location: Locatio
     return CharacterPosition.objects.create(
         character_state=character_state, location=location, row=row, column=column
     )
-
-def set_character_position(character_state: CharacterState, location: Location, row: int, column: int):
-    character_position = CharacterPosition.objects.get(character_state=character_state, location=location)
-    character_position.row = row
-    character_position.column = column
-    character_position.save()
-    return character_position
 
 def get_character_position_in_location(character: Character, location: Location):
     try:

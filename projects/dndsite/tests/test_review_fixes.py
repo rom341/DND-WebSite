@@ -53,13 +53,15 @@ def test_successful_login_resets_the_counter():
 
 
 def test_admin_login_has_the_same_limit():
+    def post(password):
+        data = {"username": "boss", "password": password}
+        return Client().post("/admin/login/", data, headers={"host": "127.0.0.1"}).status_code
+
     User.objects.create_superuser("boss", password="right")
-    data = {"username": "boss", "password": "bad"}
-    for _ in range(10):
-        Client().post("/admin/login/", data)
-    assert Client().post("/admin/login/", {**data, "password": "right"}).status_code == 200  # 302 when logged in
+    assert [post("bad") for _ in range(10)] == [200] * 10
+    assert post("right") == 200  # the login form again, a success is 302
     cache.clear()
-    assert Client().post("/admin/login/", {**data, "password": "right"}).status_code == 302
+    assert post("right") == 302
 
 
 # S11, S12
@@ -84,7 +86,8 @@ def test_players_do_not_get_the_tools_of_the_gm(game):
 # B18 and placement
 
 def add_npcs(game, count, location=None):
-    data = {"entity_base": game.player_character.entity_base_id, "location": (location or game.location).id, "count": count}
+    data = {"entity_base": game.player_character.entity_base_id, "location": (location or game.location).id, "count": count,
+            "max_hit_points": 9, "armor_class": 10, "movement_speed": 30}
     return http(game.gm, game.lobby).post("/lobby/add_npc_to_lobby/", data).status_code
 
 

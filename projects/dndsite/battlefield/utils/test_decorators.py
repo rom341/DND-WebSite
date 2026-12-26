@@ -43,8 +43,7 @@ class TestGameMasterRequiredDecorator:
         
         try:
             gmuser = User.objects.get(username='gmuser')
-            membership = lobby_services.add_user_to_lobby(gmuser, lobby)
-            lobby_services.set_user_role_in_lobby(gmuser, lobby, role_services.get_gm_role())
+            lobby_services.add_user_as_gm_to_lobby(gmuser, lobby)
         except User.DoesNotExist:
             # GM user doesn't exist yet - that's okay for this test setup
             pass

@@ -4,10 +4,10 @@ from lobby.models import Lobby
 from ..models import EntityBase, CharacterStats, CharacterMoney, \
     CharacterSpellCircleSlots, Character, CharacterState, CharacterPosition, HealActionType
 from service.character_services import (
-    create_entity_base, get_entity_base_by_id, get_all_entity_bases,
+    create_entity_base, get_all_entity_bases,
     create_character, create_npc, create_character_for_npc,
     create_character_state, get_or_create_character_state_for_lobby,
-    create_character_position, set_character_position, 
+    create_character_position,
     move_character, is_position_occupied, get_character_position_in_location,
     get_all_character_positions_in_location, change_health
 )
@@ -25,20 +25,6 @@ class TestEntityBaseServices:
         assert entity.entity_base_name == 'Human Wizard'
         assert entity.character_class == 'Wizard'
     
-    def test_get_entity_base_by_id(self):
-        entity = EntityBase.objects.create(entity_base_name='Test Base')
-        retrieved = get_entity_base_by_id(entity.id)
-        
-        assert retrieved is not None
-        assert retrieved.entity_base_name == 'Test Base'
-    
-    def test_get_nonexistent_entity(self):
-        try:
-            result = get_entity_base_by_id(99999)
-            assert False, "Should have raised DoesNotExist"
-        except EntityBase.DoesNotExist:
-            pass  # Expected behavior
-
 @pytest.mark.django_db  
 class TestCharacterServices:
     def test_create_character(self):

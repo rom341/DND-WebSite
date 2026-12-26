@@ -228,10 +228,11 @@ def test_player_is_added_when_player_role_is_missing(game):
 
 
 def test_gm_adds_npc(game):
-    data = {"entity_base": game.gm_character.entity_base_id, "location": game.location.id, "count": 2}
+    data = {"entity_base": game.gm_character.entity_base_id, "location": game.location.id, "count": 2,
+            "max_hit_points": 9, "armor_class": 10, "movement_speed": 30}
     assert http(game.gm, game.lobby).post("/lobby/add_npc_to_lobby/", data).status_code == 200
     npcs = Character.objects.filter(is_npc=True, states__lobby=game.lobby, states__position__location=game.location)
-    assert [npc.max_hit_points for npc in npcs] == [0, 0]
+    assert [npc.max_hit_points for npc in npcs] == [9, 9]
     assert http(game.gm, game.lobby).post("/lobby/add_npc_to_lobby/", {}).status_code == 400
     assert http(game.player, game.lobby).post("/lobby/add_npc_to_lobby/", data).status_code == 403
 

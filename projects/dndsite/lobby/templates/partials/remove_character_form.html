@@ -1,0 +1,9 @@
+{% load static %}
+<form id="remove-character" method="post" action="{% url 'remove_character' %}" data-submit-in-background
+    data-confirm="Remove this character from the map? An NPC is deleted for good.">
+    {% csrf_token %}
+    {{ remove_character_form.as_p }}
+    <button type="submit" class="btn btn-danger mt-2">Remove</button>
+    <p class="text-muted mt-2 small">A player's character only leaves the map and keeps its hit points.</p>
+</form>
+<script defer type="module" src="{% static 'core/js/submit_form.js' %}"></script>

@@ -38,7 +38,7 @@
             </button>
             <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
                 {% if user.is_authenticated %}
-                    {% if user.is_staff %}
+                    {% if user.is_staff and request.is_admin_available %}
                         <li><a class="dropdown-item" href="{% url 'admin:index' %}">Admin Panel</a></li>
                     {% endif %}
                     <li><a class="dropdown-item" href="{% url 'my_characters_list' %}">My characters</a></li>

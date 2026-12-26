@@ -69,6 +69,7 @@ def test_current_hit_points_are_shown(game):
 @pytest.mark.parametrize("count,status", [(1, 200), (30, 200), (31, 400), (0, 400), (-1, 400)])
 def test_npc_count_is_limited(game, count, status):
     location = Location.objects.create(name="big", lobby=game.lobby)
-    data = {"entity_base": game.player_character.entity_base_id, "location": location.id, "count": count}
+    data = {"entity_base": game.player_character.entity_base_id, "location": location.id, "count": count,
+            "max_hit_points": 9, "armor_class": 10, "movement_speed": 30}
     assert http(game.gm, game.lobby).post("/lobby/add_npc_to_lobby/", data).status_code == status
     assert Character.objects.filter(is_npc=True).count() == (count if status == 200 else 0)

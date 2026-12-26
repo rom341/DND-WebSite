@@ -3,10 +3,10 @@ from django.contrib.auth.models import User
 from .models import Lobby, DefaultRoles, LobbyRole, LobbyMembershipUser
 from characters.models import EntityBase, Character
 from service.character_services import create_character_state
-from service.role_services import get_gm_role, get_role_by_name, is_game_master
+from service.role_services import get_gm_role, is_game_master
 from service.lobby_services import (
     create_lobby_with_gm, add_user_as_player_to_lobby, 
-    add_user_as_gm_to_lobby, set_user_role_in_lobby,
+    add_user_as_gm_to_lobby,
     create_lobby, add_user_to_lobby, get_lobby_by_id, get_users_in_lobby
 )
 
@@ -45,17 +45,6 @@ class TestLobbyMembership:
         assert membership.user == user
         assert membership.lobby == lobby
         
-    def test_set_user_role_in_lobby(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        lobby = create_lobby('Test Lobby')
-        role = LobbyRole.objects.create(name='Custom Role')
-        
-        membership = add_user_to_lobby(user, lobby)
-        set_user_role_in_lobby(user, lobby, role)
-        
-        refreshed = LobbyMembershipUser.objects.get(user=user, lobby=lobby)
-        assert refreshed.role.name == 'Custom Role'
-
 @pytest.mark.django_db  
 class TestRoleServices:
     def test_get_gm_role(self):
@@ -64,17 +53,6 @@ class TestRoleServices:
         assert gm_role is not None
         assert gm_role.name == DefaultRoles.GAME_MASTER.value
     
-    def test_get_role_by_name(self):
-        role = LobbyRole.objects.create(name='Test Role')
-        retrieved = get_role_by_name(role.name)
-        
-        assert retrieved is not None
-        assert retrieved.id == role.id
-        
-    def test_get_nonexistent_role(self):
-        result = get_role_by_name('NonExistentRole')
-        assert result is None
-
 @pytest.mark.django_db  
 class TestLobbyServices:
     def test_create_lobby_with_gm(self):
@@ -147,9 +125,7 @@ class TestLobbyRoleManagement:
         lobby = create_lobby('Test Lobby')
         
         # First add GM role
-        membership = add_user_to_lobby(user, lobby)
-        gm_role = get_gm_role()
-        set_user_role_in_lobby(user, lobby, gm_role)
+        add_user_as_gm_to_lobby(user, lobby)
         
         result = is_game_master(user, lobby.id)
         assert result == True

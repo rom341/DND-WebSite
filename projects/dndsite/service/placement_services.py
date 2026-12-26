@@ -37,8 +37,12 @@ def place_character(character: Character, lobby: Lobby, location: Location, row:
         )
 
 
-def place_npcs(user: User, entity_base: EntityBase, count: int, lobby: Lobby, location: Location) -> list[CharacterPosition]:
-    """Put new NPCs on the first free cells of the map, all or nothing."""
+def place_npcs(user: User, lobby: Lobby, location: Location, count: int, entity_base: EntityBase | None = None,
+               new_name: str = "", **numbers) -> list[CharacterPosition]:
+    """Put new NPCs on the first free cells of the map, all or nothing.
+
+    Without a template a new one is made from new_name; numbers are hit points, armor class and speed.
+    """
     with transaction.atomic():
         occupied = set(CharacterPosition.objects.filter(location=location).values_list('row', 'column'))
         cells = itertools.product(range(location.rows_count), range(location.columns_count))
@@ -47,10 +51,20 @@ def place_npcs(user: User, entity_base: EntityBase, count: int, lobby: Lobby, lo
             raise GameRuleError("Not enough free cells on the map")
 
         taken_names = set(Character.objects.filter(states__lobby=lobby).values_list('character_name', flat=True))
-        npcs = character_services.create_npc(user, entity_base, count, taken_names)
+        if entity_base is None:
+            entity_base = character_services.create_entity_base(new_name)
+        npcs = character_services.create_npc(user, entity_base, count, taken_names, **numbers)
         return [
             place_character(npc, lobby, location, row, column) for npc, (row, column) in zip(npcs, free_cells)
         ]
+
+
+def remove_character(character: Character, location: Location) -> None:
+    """Take a character off the map. An NPC that is on no other map is deleted, a player's character is kept."""
+    with transaction.atomic():
+        CharacterPosition.objects.filter(character_state__character=character, location=location).delete()
+        if character.is_npc and not CharacterPosition.objects.filter(character_state__character=character).exists():
+            character.delete()
 
 
 def can_move_character(user: User, character: Character, lobby_id: int) -> bool:

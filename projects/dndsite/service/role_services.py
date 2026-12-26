@@ -19,10 +19,6 @@ def _get_or_create_default_role(default_role: DefaultRoles) -> LobbyRole:
     return role
 
 
-def get_role_by_name(role_name: str) -> Optional[LobbyRole]:
-    return LobbyRole.objects.filter(name=role_name).first()
-
-
 def get_membership(user: User, lobby_id: int) -> Optional[LobbyMembershipUser]:
     if not user.is_authenticated:
         return None

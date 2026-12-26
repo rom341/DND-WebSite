@@ -20,6 +20,7 @@ document.addEventListener('submit', async (event) => {
     if (!form.matches('[data-submit-in-background]')) return;
 
     event.preventDefault();
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
     const button = event.submitter;
     if (button) button.disabled = true; // a double click must not heal twice
     try {

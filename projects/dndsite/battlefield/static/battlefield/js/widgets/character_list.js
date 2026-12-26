@@ -2,6 +2,8 @@
 const SELECTS = [
     '#move-character-request [name="name"]',
     '#heal-character [name="character"]',
+    '#remove-character [name="character"]',
+    '#add-npc-to-lobby-form [name="entity_base"]',
     '#add-character-to-location-widget [name="character_id"]',
 ];
 

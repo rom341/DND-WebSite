@@ -38,7 +38,8 @@ def test_healing_is_sent(game, received):
 def test_new_npcs_and_characters_are_sent(game, received):
     client = http(game.gm, game.lobby)
     client.post("/lobby/add_npc_to_lobby/", {
-        "entity_base": game.player_character.entity_base_id, "location": game.location.id, "count": 2})
+        "entity_base": game.player_character.entity_base_id, "location": game.location.id, "count": 2,
+        "max_hit_points": 9, "armor_class": 10, "movement_speed": 30})
     [location] = received()
     assert len(location["character_positions"]) == 4
     new = Character.objects.create(user=game.player, character_name="new")

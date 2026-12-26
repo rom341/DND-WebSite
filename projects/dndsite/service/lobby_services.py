@@ -75,10 +75,3 @@ def add_user_as_player_to_lobby(user: User, lobby: Lobby) -> LobbyMembershipUser
 
 def add_user_as_gm_to_lobby(user: User, lobby: Lobby) -> LobbyMembershipUser:
     return add_user_to_lobby(user=user, lobby=lobby, role=get_gm_role())
-
-
-def set_user_role_in_lobby(user: User, lobby: Lobby, role: LobbyRole) -> LobbyMembershipUser:
-    membership = LobbyMembershipUser.objects.get(user=user, lobby=lobby)
-    membership.role = role
-    membership.save()
-    return membership

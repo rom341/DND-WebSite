@@ -4,6 +4,7 @@ from django.shortcuts import render
 from core.managers.SessionManager import SessionManager
 from lobby.forms.add_character_to_lobby_form import AddCharacterToGroupForm
 from lobby.forms.add_npc_to_lobby_form import AddNPCToLobbyForm
+from lobby.forms.remove_character_form import RemoveCharacterForm
 from lobby.forms.add_user_to_lobby_form import AddUserToLobbyForm
 from battlefield.forms.create_location_form import CreateLocationForm
 from battlefield.forms.move_character_form import MoveCharacterForm
@@ -50,6 +51,7 @@ def battlefield(request:  HttpRequest):
     move_character_form = None
     add_character_form = None
     add_npc_form = None
+    remove_character_form = None
     add_user_form = None
     heal_character_form = None
     create_location_form = None
@@ -72,6 +74,7 @@ def battlefield(request:  HttpRequest):
         if user_is_game_master:
             add_character_form = AddCharacterToGroupForm(lobby=lobby)
             add_npc_form = AddNPCToLobbyForm(lobby=lobby)
+            remove_character_form = RemoveCharacterForm(available_characters=characters_available_for_current_user)
     
     battlefield_context_container = BattleieldContextContainer(
         current_lobby=lobby,
@@ -87,6 +90,7 @@ def battlefield(request:  HttpRequest):
     )
     context = battlefield_context_container.get_context()
     context['is_game_master'] = user_is_game_master
+    context['remove_character_form'] = remove_character_form
     session_manager.set_current_location_id(location_id=current_location_id)
     return render(request, 'battlefield.html', context)
     
