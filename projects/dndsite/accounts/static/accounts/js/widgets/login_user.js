@@ -5,20 +5,19 @@ async function sendLoginUserMessage() {
 
     const usernameElement = mainContainer.querySelector('#id_username');
     const passwordElement = mainContainer.querySelector("#id_password");
-    const response = await AccountAPI.loginUser(usernameElement.value, passwordElement.value);
-    if (response.status == 200) {
-        // go to previous page
-        const nextUrl = document.referrer || '/';
-        window.location.href = nextUrl;    
-    }
-    else {
-        window.alert("Wrong credentials");
-    }
+    await AccountAPI.loginUser(usernameElement.value, passwordElement.value);
+    // go to previous page
+    const nextUrl = document.referrer || '/';
+    window.location.href = nextUrl;
 }
 
 async function initLoginUserWidget() {
     document.getElementById('login-user-widget-button').addEventListener('click', async (e) => {
-        await sendLoginUserMessage();
+        try {
+            await sendLoginUserMessage();
+        } catch (error) {
+            window.alert(error.message);
+        }
     });
 }
 

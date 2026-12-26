@@ -20,7 +20,12 @@ async function sendAddcharacterToLocationMessage() {
 
 async function initAddCharacterToLocationForm() {
     document.getElementById('add-character-to-location-widget-button').addEventListener('click', async (e) => {
-        await sendAddcharacterToLocationMessage();
+        try {
+            await sendAddcharacterToLocationMessage();
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message);
+        }
     });
 }
 

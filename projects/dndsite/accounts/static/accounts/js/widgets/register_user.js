@@ -10,10 +10,11 @@ async function sendRegisterUserMessage() {
     const firstnameElement = mainContainer.querySelector('#id_first_name');
     const lastnameElement = mainContainer.querySelector('#id_last_name');
     if (password1Element.value !== password2Element.value) {
+        window.alert("Passwords do not match");
         return;
     }
 
-    const response = await AccountAPI.registerUser(
+    await AccountAPI.registerUser(
         usernameElement.value, 
         emailElement.value, 
         password1Element.value,
@@ -21,19 +22,18 @@ async function sendRegisterUserMessage() {
         lastnameElement.value
     );
 
-    if (response.status == 200) {
-        // go to previous page
-        const nextUrl = document.referrer || '/';
-        window.location.href = nextUrl;    
-    }
-    else {
-        window.alert("Wrong credentials");
-    }
+    // go to previous page
+    const nextUrl = document.referrer || '/';
+    window.location.href = nextUrl;
 }
 
 async function initRegisterUserWidget() {
     document.getElementById('register-user-widget-button').addEventListener('click', async (e) => {
-        await sendRegisterUserMessage();
+        try {
+            await sendRegisterUserMessage();
+        } catch (error) {
+            window.alert(error.message);
+        }
     });
 }
 

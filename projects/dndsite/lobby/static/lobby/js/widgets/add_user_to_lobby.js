@@ -11,7 +11,12 @@ async function sendAddUserToLobbyMessage() {
 
 async function initAddUserToLobbyForm() {
     document.getElementById('add-user-to-lobby-widget-button').addEventListener('click', async (e) => {
-        await sendAddUserToLobbyMessage();
+        try {
+            await sendAddUserToLobbyMessage();
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message);
+        }
     });
 }
 

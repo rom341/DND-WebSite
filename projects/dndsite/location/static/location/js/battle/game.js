@@ -87,7 +87,7 @@ class Game {
         );
         
         if (characterOnPosition) {
-            this.characterSellectController.setCharacter(characterOnPosition.id);
+            this.characterSellectController.setCharacter(characterOnPosition.character_state.character.id);
         }
     }
 }
@@ -110,13 +110,11 @@ async function runBattleRender() {
 
     document.getElementById('move-character-button').addEventListener('click', async (e) => {
         e.preventDefault();
-        const battleState = await stateReady;
         const selectedCharacterId = game.characterSellectController.getSelectedCharacterId();
-        const selectedCharacter = battleState.selectedLocationData.characterPositions.find(p => p.character_state.character.id === selectedCharacterId);
         const selectedCell = game.characterSellectController.getSelectedCords();
         if (selectedCharacterId) {
             game.notifyCharacterMove(
-                selectedCharacter.id,
+                selectedCharacterId,
                 selectedCell[1],
                 selectedCell[0]
             )

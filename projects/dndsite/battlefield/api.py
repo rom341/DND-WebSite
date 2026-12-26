@@ -6,6 +6,7 @@ from rest_framework.decorators import api_view
 
 from battlefield.serializers import CharacterPositionSerializer, LocationSerializer
 from service import character_services as chars_service
+from service.errors import GameRuleError
 from service.lobby_services import get_lobby_by_id
 from service.location_services import create_location, get_location_by_id, has_user_access_to_location
 from service.role_services import is_game_master
@@ -44,11 +45,11 @@ class CharacterPositionApi(APIView):
     def create_location(request) -> Response:
         lobbyId = request.data.get("lobbyId")
         locationName = request.data.get("locationName")
-        locationDescription = request.data.get("locationDesription")
+        locationDescription = request.data.get("locationDescription")
         locationRowsCount = request.data.get("locationRowsCount")
         locationColumnsCount = request.data.get("locationColumnsCount")
 
-        if not lobbyId or not locationName or not locationRowsCount or not locationColumnsCount:
+        if not lobbyId or not locationName or locationRowsCount is None or locationColumnsCount is None:
             return Response("Not valid data", status=status.HTTP_400_BAD_REQUEST)
         
         selectedLobby = get_lobby_by_id(lobby_id=lobbyId)
@@ -58,12 +59,15 @@ class CharacterPositionApi(APIView):
         if not is_game_master(request.user, selectedLobby.id):
             raise PermissionDenied("Game Master privileges are required for this action")
 
-        createdLocation = create_location(
-            lobby=selectedLobby,
-            name=locationName,
-            description=locationDescription,
-            rows_count=locationRowsCount,
-            columns_count=locationColumnsCount
-        )
+        try:
+            createdLocation = create_location(
+                lobby=selectedLobby,
+                name=locationName,
+                description=locationDescription,
+                rows_count=locationRowsCount,
+                columns_count=locationColumnsCount
+            )
+        except GameRuleError as error:
+            return Response(str(error), status=status.HTTP_400_BAD_REQUEST)
         serializer = LocationSerializer(createdLocation)
         return Response(serializer.data, status=status.HTTP_200_OK)

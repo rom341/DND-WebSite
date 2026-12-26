@@ -4,6 +4,15 @@ export function getBattlefieldSocketUrl(lobbyId) {
     return `${protocol}://${window.location.host}/ws/battlefield/${lobbyId}/`;
 }
 
+function showNotification(html) {
+    const received = new DOMParser().parseFromString(html, 'text/html').getElementById('game-messages-log');
+    const messagesLog = document.getElementById('game-messages-log');
+    if (received && messagesLog) {
+        messagesLog.append(...received.childNodes);
+        messagesLog.scrollTop = messagesLog.scrollHeight;
+    }
+}
+
 export class SocketService {
     constructor (url) {
         this.url = url;
@@ -15,6 +24,12 @@ export class SocketService {
         this.socket = new WebSocket(this.url);
 
         this.socket.onmessage = (event) => {
+            // Map updates come as JSON, error messages as ready HTML
+            if (!event.data.startsWith('{')) {
+                showNotification(event.data);
+                return;
+            }
+
             const message = {
                 //type: JSON.parse(event.data).type,
                 type: "CHARACTER_MOVED",

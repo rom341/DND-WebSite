@@ -12,8 +12,8 @@ export class BattleMediator {
         this.socketService.subscribe("CHARACTER_MOVED", async (data) => {
             const battleState = await stateReady;
             updateLocationData(data);
-            this.game.updateLocationData();
-            this.game.updateCharacterPositions();
+            this.game.reloadLocationData();
+            this.game.reloadCharacterPositions();
             this.game.draw();
         });
 

@@ -1,17 +1,25 @@
 from typing import Optional
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 
 from lobby.models import Lobby
 from location.models import Location
+from service.errors import GameRuleError
 from service.role_services import is_lobby_member
 
 
 def create_location(name: str, lobby: Lobby, description: str = "", rows_count: int = 10, columns_count: int = 10) -> Location:
-    return Location.objects.create(
+    location = Location(
         name=name, lobby=lobby, description=description, rows_count=rows_count, columns_count=columns_count
     )
+    try:
+        location.full_clean()
+    except ValidationError as error:
+        raise GameRuleError(" ".join(error.messages)) from None
+    location.save()
+    return location
 
 
 def get_location_by_id(location_id: int) -> Optional[Location]:

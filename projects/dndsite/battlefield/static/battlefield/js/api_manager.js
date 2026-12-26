@@ -1,3 +1,5 @@
+import { readErrorMessage } from '../../core/js/api/base.js';
+
 export class APIManager {
     constructor() {
         this.baseBattlefieldUrl = '/battlefield';
@@ -50,22 +52,17 @@ export class APIManager {
     }
 
     async createLocation(data) {
-        try {
-            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-            const response = await fetch(`${this.baseBattlefieldUrl}/create_location_api/`, {
-                method: "POST",
-                body: JSON.stringify(data),
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": csrftoken
-                }
-            });
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const response = await fetch(`${this.baseBattlefieldUrl}/create_location_api/`, {
+            method: "POST",
+            body: JSON.stringify(data),
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrftoken
+            }
+        });
 
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return await response.json();
-        } catch (error) {
-            console.error("Failed to fetch lobby data:", error);
-            return [];
-        }
+        if (!response.ok) throw new Error(await readErrorMessage(response));
+        return await response.json();
     }
 }

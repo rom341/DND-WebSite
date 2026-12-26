@@ -23,7 +23,12 @@ async function sendLocationCreateMessage() {
 
 async function initCreateLocationForm() {
     document.getElementById('create-location-widget-button').addEventListener('click', async (e) => {
-        await sendLocationCreateMessage();
+        try {
+            await sendLocationCreateMessage();
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message);
+        }
     });
 }
 

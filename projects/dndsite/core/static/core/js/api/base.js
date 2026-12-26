@@ -13,6 +13,16 @@ function getCookie(name) {
     return cookieValue;
 }
 
+export async function readErrorMessage(response) {
+    try {
+        const body = await response.json();
+        const message = typeof body === 'string' ? body : body.detail;
+        return typeof message === 'string' ? message : 'Invalid data';
+    } catch {
+        return 'Server error';
+    }
+}
+
 export async function apiRequest(url, method = 'GET', data = null) {
     const options = {
         method,
@@ -27,8 +37,7 @@ export async function apiRequest(url, method = 'GET', data = null) {
     const response = await fetch(url, options);
     
     if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Server error');
+        throw new Error(await readErrorMessage(response));
     }
 
     return {
