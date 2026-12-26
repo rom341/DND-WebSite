@@ -1,14 +1,13 @@
 *venv*
 *.pyc
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 __pycache__
 .vs
 .vscode
 .DS_Store
 .pytest_cache
-
-**/migrations/*
-!**/migrations/__init__.py
 
 # Local code reviews: they describe unfixed vulnerabilities, never publish
 CODE_REVIEW*.md

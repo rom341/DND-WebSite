@@ -1,8 +1,9 @@
-django
-channels
-daphne
-djangorestframework
-pytest
-pytest-django
-django-ninja
-whitenoise
+Django==5.2.20
+channels==4.3.2
+daphne==4.2.1
+djangorestframework==3.16.1
+django-ninja==1.6.2
+django-widget-tweaks==1.5.0
+whitenoise==6.12.0
+pytest==9.0.3
+pytest-django==4.12.0
