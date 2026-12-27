@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+{% block content %}
+    {{ templates_data_json|json_script:"templates-json" }}
+    <script defer src="{% static "core/js/create_character_template_select.js" %}"></script>
+
+    <div class="container">
+        <form method="post">
+            {% csrf_token %}
+            <h2>Create Character</h2>
+            <div class="container">
+                <div class="mb-5">
+                    <select class="form-select" aria-label="Default select example" id="selected_character_base" name="selected_character_base">
+                        <option value="-1" selected="selected">None</option>
+                        {% for template in all_character_templates_list %}
+                            <option value="{{template.id}}">
+                                {{template.entity_base_name}} [{{template.race}}]
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 pt-3">
+                    <div class="border">
+                        <h2 class="text-center mb-3">Template</h2>
+                        <div class="row mb-3">
+                            <div class="col input-group">
+                                {% render_field entity_base_form.entity_base_name class="form-control" type="text" id="entity_base_name" placeholder="Base name" required="required"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.race class="form-control" type="text" id="race" placeholder="Race"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.character_class class="form-control" type="text" id="character_class" placeholder="Class"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.character_sub_class class="form-control" type="text" id="character_sub_class" placeholder="Subclass"%}
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            {% comment %} <div class="col input-group">
+                                <span class="input-group-text col-6" for="max_hit_points">Max HP</span>
+                                {% render_field entity_base_form.max_hit_points class="form-control numeric_input_no_arrows" type="number" id="max_hit_points" placeholder="Max HP"%}
+                            </div> {% endcomment %}
+                            {% comment %} <div class="col input-group">
+                                <span class="input-group-text col-6" for="armor_class">Armor Class</span>
+                                {% render_field entity_base_form.armor_class class="form-control numeric_input_no_arrows" type="number" id="armor_class" placeholder="Armor Class"%}
+                            </div> {% endcomment %}
+                            {% comment %} <div class="col input-group">
+                                <span class="input-group-text col-6" for="movement_speed">Move Speed</span>
+                                {% render_field entity_base_form.movement_speed class="form-control numeric_input_no_arrows" type="number" id="movement_speed" placeholder="Move Speed"%}
+                            </div> {% endcomment %}
+                             <div class="col input-group">
+                                <span class="input-group-text col-6" for="masteryt">Mastery</span>
+                                 {% render_field entity_base_form.mastery class="form-control numeric_input_no_arrows" type="number" id="mastery" placeholder="Mastery"%}
+                            </div>
+                            {% comment %} <div class="col input-group">
+                                <span class="input-group-text col-6" for="dificulty_save_throw">Save Throw</span>
+                                {% render_field entity_base_form.dificulty_save_throw class="form-control numeric_input_no_arrows" type="number" id="dificulty_save_throw" placeholder="Save Throw"%}
+                            </div> {% endcomment %}
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col input-group">
+                                {% render_field entity_base_form.alignment class="form-control" type="text" id="alignment" placeholder="Alignment"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.size class="form-control" type="text" id="size" placeholder="Size"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.age class="form-control" type="text" id="age" placeholder="Age"%}
+                            </div>
+                             <div class="col input-group">
+                                {% render_field entity_base_form.height class="form-control" type="text" id="height" placeholder="Height"%}
+                            </div>
+                            <div class="col input-group">
+                                {% render_field entity_base_form.weight class="form-control" type="text" id="weight" placeholder="Weight"%}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border pt-3">
+                        <div class="row mb-3">
+                            <div class="col input-group">
+                                <span class="input-group-text col-6" for="level">Level</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" id="level" name="level" value="1">
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6" for="experience_points">Exp:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" id="experience_points" name="experience_points" value="0">
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Max HP:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="max_hit_points" name="max_hit_points" value="10" required>
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Armor Class:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="armor_class" name="armor_class" value="10" required>
+                            </div>
+
+                            <div class="col input-group">
+                                <span class="input-group-text col-6">Speed:</span>
+                                <input class="form-control numeric_input_no_arrows text-end" type="number" min="0" id="movement_speed" name="movement_speed" value="30" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="border pt-3">
+                        <div class="row">
+                            <div class="input-group mb-3 col">
+                                <span class="input-group-text col-9" for="strength">Strength:</span>
+                                <input type="number" id="strength" name="strength" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+
+                            <div class="input-group mb-3 col">
+                                <label class="input-group-text col-9" for="dexterity">Dexterity:</label>
+                                <input type="number" id="dexterity" name="dexterity" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="input-group mb-3 col">
+                                <span class="input-group-text col-9" for="constitution">Constitution:</span>
+                                <input type="number" id="constitution" name="constitution" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+
+                            <div class="input-group mb-3 col">
+                                <label class="input-group-text col-9" for="intelligence">Intelligence:</label>
+                                <input type="number" id="intelligence" name="intelligence" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="input-group mb-3 col">
+                                <span class="input-group-text col-9" for="wisdom">Wisdom:</span>
+                                <input type="number" id="wisdom" name="wisdom" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+
+                            <div class="input-group mb-3 col">
+                                <label class="input-group-text col-9" for="charisma">Charisma:</label>
+                                <input type="number" id="charisma" name="charisma" value="10" class="form-control numeric_input_no_arrows text-end">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit">Create Character</button>
+            </div>
+        </form>
+
+        <h3>Upload Character JSON</h3>
+        <form method="post" action="{% url 'upload_json' %}" enctype="multipart/form-data">
+            <div>
+                {% csrf_token %}
+                {{ upload_json_files_form.as_p }}
+                <button type="submit">Upload JSON</button>
+            </div>
+        </form> 
+    </div>
+</div>
+{% endblock %}

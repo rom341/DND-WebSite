@@ -1,0 +1,128 @@
+from django.db import models
+from django.contrib.auth.models import User
+
+from lobby.models import Lobby
+from location.models import Location
+
+# Create your models here.
+class Ability(models.Model):
+    """A skill or a spell."""
+    class Kind(models.TextChoices):
+        SKILL = "skill", "Skill"
+        SPELL = "spell", "Spell"
+
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    name = models.CharField(max_length=50)
+    attack_roll = models.CharField(max_length=10)
+    damage_dice = models.CharField(max_length=10)
+    damage_dice_count = models.IntegerField(default=1)
+    damage_modifier = models.IntegerField(default=0)
+    saving_throw = models.CharField(max_length=5, default="dex")
+    is_using_spell_circle = models.BooleanField(default=False)
+    required_spell_circle = models.IntegerField(default=1)
+
+    class Meta:
+        verbose_name_plural = "abilities"
+
+    def __str__(self):
+        return f"ID{self.id}: {self.name}"
+
+class CharacterSpellCircleSlots(models.Model):
+    circle_1 = models.IntegerField(default=0)
+    circle_2 = models.IntegerField(default=0)
+    circle_3 = models.IntegerField(default=0)
+    circle_4 = models.IntegerField(default=0)
+    circle_5 = models.IntegerField(default=0)
+    circle_6 = models.IntegerField(default=0)
+    circle_7 = models.IntegerField(default=0)
+    circle_8 = models.IntegerField(default=0)
+    circle_9 = models.IntegerField(default=0)
+
+    def __str__(self):
+        return f"ID{self.id}: Circles Slots - 1:{self.circle_1}, 2:{self.circle_2}, 3:{self.circle_3}, 4:{self.circle_4}, 5:{self.circle_5}, 6:{self.circle_6}, 7:{self.circle_7}, 8:{self.circle_8}, 9:{self.circle_9}"
+    
+class CharacterMoney(models.Model):
+    copper_coins = models.IntegerField(default=0)
+    silver_coins = models.IntegerField(default=0)
+    electrum_coins = models.IntegerField(default=0)
+    gold_coins = models.IntegerField(default=0)
+    platinum_coins = models.IntegerField(default=0)
+
+    def __str__(self):
+        return f"ID{self.id}: {self.copper_coins} CC, {self.silver_coins} SC, {self.electrum_coins} EC, {self.gold_coins} GC, {self.platinum_coins} PC"
+
+class CharacterStats(models.Model):
+    strength = models.IntegerField(default=0)
+    dexterity = models.IntegerField(default=0)
+    constitution = models.IntegerField(default=0)
+    intelligence = models.IntegerField(default=0)
+    wisdom = models.IntegerField(default=0)
+    charisma = models.IntegerField(default=0)
+    
+    def __str__(self):
+        return f"ID{self.id}: str {self.strength}, dex {self.dexterity}, con {self.constitution}, int  {self.intelligence}, wis {self.wisdom}, cha {self.charisma}"
+
+
+class EntityBase(models.Model):
+    """Character template/base model"""
+    entity_base_name = models.CharField(max_length=100)
+    character_class = models.CharField(max_length=15, null=True, blank=True)
+    character_sub_class = models.CharField(max_length=15, null=True, blank=True)
+    race = models.CharField(max_length=50, null=True, blank=True)
+    alignment = models.CharField(max_length=50, null=True, blank=True)
+    size = models.CharField(max_length=20, null=True, blank=True)
+    age = models.IntegerField(null=True, blank=True)
+    height = models.CharField(max_length=20, null=True, blank=True)
+    weight = models.CharField(max_length=20, null=True, blank=True)
+    mastery = models.IntegerField(default=0)
+
+    def __str__(self):
+            fields = [f"{field.name}: {getattr(self, field.name)}" for field in self._meta.fields]
+            return f"EntityBase({', '.join(fields)})"
+
+class HealActionType:
+    Heal = 1
+    Damage = 2
+
+    Choices = [
+        (Heal, "Heal"),
+        (Damage, "Damage")
+    ]
+
+class Character(models.Model):
+    user = models.ForeignKey(User, related_name='characters', on_delete=models.CASCADE)
+    character_name = models.CharField(max_length=100)
+    entity_base = models.ForeignKey(EntityBase, related_name='character', on_delete=models.CASCADE, null=True, blank=True)
+    level = models.IntegerField(default=1)
+    experience = models.IntegerField(default=0)
+    max_hit_points = models.IntegerField(default=0)
+    armor_class = models.IntegerField(default=0)
+    movement_speed = models.IntegerField(default=0)
+    is_npc = models.BooleanField(default=False)
+    money = models.ForeignKey(CharacterMoney, related_name='character', on_delete=models.CASCADE, null=True, blank=True)
+    stats = models.ForeignKey(CharacterStats, related_name='character', on_delete=models.CASCADE, null=True, blank=True)
+    spell_circle_slots = models.ForeignKey(CharacterSpellCircleSlots, related_name='character', on_delete=models.CASCADE, null=True, blank=True)
+
+    def __str__(self):
+        return f"ID{self.id}: {self.character_name} (HP: {self.max_hit_points}, AC: {self.armor_class}, MS: {self.movement_speed})"
+        
+class CharacterState(models.Model):
+    character = models.ForeignKey(Character, related_name='states', on_delete=models.CASCADE)
+    lobby = models.ForeignKey(Lobby, related_name='character_states', on_delete=models.CASCADE)
+    current_hit_points = models.IntegerField(default=0)
+    
+    class Meta:
+        unique_together = ('character', 'lobby')
+    
+class CharacterPosition(models.Model):
+    character_state = models.ForeignKey(CharacterState, on_delete=models.CASCADE, related_name='position')
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name='character_positions')
+    row = models.IntegerField(default=0)
+    column = models.IntegerField(default=0)
+
+    class Meta:
+        unique_together = ('character_state', 'location')
+
+    def __str__(self):
+        return f"{self.character_state.character.character_name} at ({self.row}, {self.column}) in {self.location.name}"
+    

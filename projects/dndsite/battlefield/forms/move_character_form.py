@@ -1,13 +1,20 @@
-from django.forms import ModelForm
 from django import forms
-from battlefield.models import Character
+from characters.models import Character, CharacterPosition
 
-class MoveCharacterForm(ModelForm):
+class MoveCharacterForm(forms.ModelForm):
+    name = forms.ChoiceField(label="Character")
+
     class Meta:
-        model = Character
-        fields = ['position_x', 'position_y', 'name']
+        model = CharacterPosition
+        fields = ['column', 'row']
         widgets = {
-            'position_x': forms.NumberInput(attrs={'min': 0, 'max': 9}),
-            'position_y': forms.NumberInput(attrs={'min': 0, 'max': 4}),
-            'name': forms.TextInput(attrs={'placeholder': 'Enter character name', 'autofocus': True}),
+            'column': forms.NumberInput(attrs={'min': 0, 'max': 100}),
+            'row': forms.NumberInput(attrs={'min': 0, 'max': 100}),
         }
+
+    def __init__(self, *args, **kwargs):
+        available_characters = kwargs.pop("available_characters", Character.objects.none())
+        super().__init__(*args, **kwargs)
+        characters = available_characters if available_characters is not None else Character.objects.none()
+        self.fields['name'].choices = [(c.id, c.character_name) for c in characters]
+        

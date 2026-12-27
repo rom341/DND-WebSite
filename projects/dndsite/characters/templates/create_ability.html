@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <form method="post">
+        {% csrf_token %}
+        <h2>Create {{ kind_label }}</h2>
+        {{ form.as_p }}
+        <button type="submit">Create {{ kind_label }}</button>
+    </form>
+{% endblock %}

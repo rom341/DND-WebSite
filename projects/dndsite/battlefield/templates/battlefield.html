@@ -1,32 +1,127 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
-    <h2>This is the Battlefield Page</h2>
-    <p>Prepare for battle!</p>
-    <p>Here is a battle table</p>
-    
-    <table class="battle-table" style="border: 1px solid black; border-radius: 10px; table-layout: fixed;">
-        {% for y in cols_range %}
-        <tr>
-            {% for x in rows_range %}
-            <td style="border: 1px solid black; padding: 10px; text-align: center; border-radius: 10px;">
-                {% for character in characters %}
-                    {% if character.position_x == x and character.position_y == y %}
-                        <p>{{ character.name }}</p>
-                    {% endif %}
-                {% endfor %}
-            </td>
-            {% endfor %}
-        </tr>
-        {% endfor %}
-    </table>
-    <div>
-        <h3>Move Character</h3>
-        <form method="post">
-            {% csrf_token %}
-            {{ form }}
-            <button type="submit">Move</button>
-        </form>
-    </div>
+    {{ current_lobby.id|json_script:"current-lobby-id" }}
+    {{ current_location.id|json_script:"current-location-id" }}
+    <div class="my-4">
+        
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-4 text-center mb-4"> 
+                <h4>Group: {{ current_lobby.name }}</h4>
+            </div>            
+            <div class="col-12">
+                <div id="locations-list-container"> 
+                    <div>
+                        {% include 'partials/locations_list.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
 
+        <div class="row">
+            <div class="col-10">
+                <div id="battle-map-container"{% if not current_location %} class="d-none"{% endif %}> 
+                    {% include 'partials/battle_map.html' %}
+                </div>
+            </div>
+            <div class="col-2">
+                <div id="user-list-container">
+                    {% include 'partials/users_list.html' %}
+                </div>
+                <div id="character-list-container">
+                    {% include 'partials/character_list.html' %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center mt-5">
+            <div class="col-lg-8 col-md-10">
+                <ul class="nav nav-tabs" id="managementTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="move-tab" data-bs-toggle="tab" data-bs-target="#move-pane" type="button" role="tab" aria-controls="move-pane" aria-selected="true">
+                            Move Character
+                        </button>
+                    </li>
+                    {% if is_game_master %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="add-char-tab" data-bs-toggle="tab" data-bs-target="#add-char-pane" type="button" role="tab" aria-controls="add-char-pane" aria-selected="false">
+                            Add Character
+                        </button>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="heal-char-tab" data-bs-toggle="tab" data-bs-target="#heal-char-pane" type="button" role="tab" aria-controls="heal-char-pane" aria-selected="false">
+                            Heal Character
+                        </button>
+                    </li>
+                    {% if is_game_master %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="add-npc-tab" data-bs-toggle="tab" data-bs-target="#add-npc-pane" type="button" role="tab" aria-controls="add-npc-pane" aria-selected="false">
+                            Add NPC
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="remove-char-tab" data-bs-toggle="tab" data-bs-target="#remove-char-pane" type="button" role="tab" aria-controls="remove-char-pane" aria-selected="false">
+                            Remove Character
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="add-user-tab" data-bs-toggle="tab" data-bs-target="#add-user-pane" type="button" role="tab" aria-controls="add-user-pane" aria-selected="false">
+                            Add User
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="create-location-tab" data-bs-toggle="tab" data-bs-target="#create-location-pane" type="button" role="tab" aria-controls="create-location-pane" aria-selected="false">
+                            Create Location
+                        </button>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <div class="tab-content border border-top-0 p-3 bg-dark" id="managementTabsContent">
+                    
+                    <div class="tab-pane fade show active" id="move-pane" role="tabpanel" aria-labelledby="move-tab" tabindex="0">
+                        <h4>Move Character</h4>
+                        {% include 'partials/move_character_form.html' %}
+                    </div>
+
+                    {% if is_game_master %}
+                    <div class="tab-pane fade" id="add-char-pane" role="tabpanel" aria-labelledby="add-char-tab" tabindex="0">
+                        <h4>Add Character to lobby</h4>
+                        {% include 'partials/add_character_to_location_widget.html' %}
+                    </div>
+                    {% endif %}
+
+                    <div class="tab-pane fade" id="heal-char-pane" role="tabpanel" aria-labelledby="heal-char-tab" tabindex="0">
+                        <h4>Heal Character</h4>
+                        {% include 'partials/heal_character_form.html' %}
+                    </div>
+
+                    {% if is_game_master %}
+                    <div class="tab-pane fade" id="add-npc-pane" role="tabpanel" aria-labelledby="add-npc-tab" tabindex="0">
+                        <h4>Add NPC to lobby</h4>
+                        {% include 'partials/add_npc_to_lobby_form.html' %}
+                    </div>
+
+                    <div class="tab-pane fade" id="remove-char-pane" role="tabpanel" aria-labelledby="remove-char-tab" tabindex="0">
+                        <h4>Remove Character from the map</h4>
+                        {% include 'partials/remove_character_form.html' %}
+                    </div>
+
+                    <div class="tab-pane fade" id="add-user-pane" role="tabpanel" aria-labelledby="add-user-tab" tabindex="0">
+                        <h4>Add User to lobby</h4>
+                        {% include 'partials/add_user_to_lobby_form.html' %}
+                    </div>
+
+                    <div class="tab-pane fade" id="create-location-pane" role="tabpanel" aria-labelledby="create-location-tab" tabindex="0">
+                        <h4>Create Location</h4>
+                        {% include 'partials/create_location_form.html' %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <script defer type="module" src="{% static 'battlefield/js/widgets/remember_tab.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,22 @@
+<div id="character-list">
+    <h3>Characters</h3>
+    <div id="battlefield_characters_list" class="accordion">
+        {% for character_position in character_positions %}
+            <div class="accordion-item" data-position-id="{{character_position.id}}">
+                <h2 class="accordion-header" id="heading-{{character_position.id}}">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{character_position.id}}" aria-expanded="true" aria-controls="collapse-{{character_position.id}}">
+                    {{character_position.character_state.character.character_name}}&nbsp;at&nbsp;<span class="character-place">({{character_position.row}}:{{character_position.column}})</span>
+                </button>
+                </h2>
+
+                <div id="collapse-{{character_position.id}}" class="accordion-collapse collapse" aria-labelledby="heading-{{character_position.id}}" data-bs-parent="#battlefield_characters_list">
+                    {% with character=character_position.character_state.character %}
+                        {%include "partials/character_stats_widget.html"%}
+                    {% endwith %}
+                </div>
+            </div>
+        {% empty %}
+            <li>No characters in this lobby.</li>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,17 @@
+{% load static %}
+<div id="battle-map" class="container"> 
+    {% include "notification_container.html" %}
+    <div>
+        <canvas id="canvas-location-view" class="canvas">
+
+        </canvas>
+        <div>
+            <img id="player-sprite-sheet" class="sprite-sheet" src="{% static 'location/img/character_idle.png' %}">
+        </div>
+        <script defer type="module" src="{% static 'location/js/battle/game.js' %}"></script>
+    </div>
+
+
+
+    <link rel="stylesheet" href="{% static 'location/css/style.css' %}"> 
+</div>

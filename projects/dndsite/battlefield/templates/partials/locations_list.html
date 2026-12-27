@@ -1,0 +1,10 @@
+{% load static %}
+<div id="locations-list">
+    <label for="location-select" class="me-2 text-white-50">Location:</label>
+    <select id="location-select" class="form-select bg-dark text-white border-primary">
+        {% for location in locations_list %}
+            <option value="{{ location.id }}"{% if location == current_location %} selected{% endif %}>{{ location.name }} ({{ location.rows_count }}X{{ location.columns_count }})</option>
+        {% endfor %}
+    </select>
+    <script defer type="module" src="{% static 'battlefield/js/widgets/location_list.js' %}"></script>
+</div>

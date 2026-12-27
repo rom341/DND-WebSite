@@ -1,7 +1,23 @@
-venv
+*venv*
 *.pyc
 *.sqlite3
-__pycache__/
-
+*.sqlite3-wal
+*.sqlite3-shm
+__pycache__
 .vs
+.vscode
 .DS_Store
+.pytest_cache
+
+# Local code reviews: they describe unfixed vulnerabilities, never publish
+CODE_REVIEW*.md
+
+# Django secret key
+.secret_key
+
+# Server error log
+errors.log*
+
+# Database backups and the path to their folder
+.backup_dir
+backups/

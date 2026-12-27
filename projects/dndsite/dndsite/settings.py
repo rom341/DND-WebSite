@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,13 +23,35 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ie_#84o_#ixvrnj0*4^4*ss7(n41x)pfm0&%$rw&0fyz^y23k('
+# It comes from the DJANGO_SECRET_KEY variable or from the .secret_key file, which git ignores.
+SECRET_KEY_FILE = BASE_DIR / '.secret_key'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY and SECRET_KEY_FILE.is_file():
+    SECRET_KEY = SECRET_KEY_FILE.read_text(encoding='utf-8').strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        f'No secret key. Set DJANGO_SECRET_KEY or create {SECRET_KEY_FILE} with the command: '
+        f'python -c "import secrets, pathlib; pathlib.Path(r\'{SECRET_KEY_FILE}\').write_text(secrets.token_urlsafe(64))"'
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Off by default. For development set DJANGO_DEBUG=1, never while the site is reachable from the internet.
+DEBUG = os.environ.get('DJANGO_DEBUG', '').strip().lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = []
+# Players connect through HTTPS; development uses plain HTTP
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "www.lectum.uk"
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://www.lectum.uk',
+]
+
+STATIC_URL = 'static/'
 
 # Application definition
 
@@ -39,11 +63,21 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    'widget_tweaks',
+
+    'core',
+    'accounts',
+    'location',
+    'characters',
+    'lobby',
     'battlefield',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'core.middleware.local_admin.LocalAdminMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -57,11 +91,6 @@ ROOT_URLCONF = 'dndsite.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [
-            os.path.join(BASE_DIR, 'templates'),
-            os.path.join(BASE_DIR, 'battlefield', 'templates'),
-            os.path.join(BASE_DIR, 'accounts', 'templates'),
-        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -76,6 +105,12 @@ TEMPLATES = [
 #WSGI_APPLICATION = 'dndsite.wsgi.application'
 ASGI_APPLICATION = 'dndsite.asgi.application'
 
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    },
+}
+
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
@@ -84,12 +119,21 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # A transaction locks the database at its start: two players cannot take one cell at the same time
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            # Readers do not wait for a writer. The newest changes live in db.sqlite3-wal while the site runs
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+        },
     }
 }
 
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+
+AUTHENTICATION_BACKENDS = ['accounts.backends.LimitedModelBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -119,10 +163,42 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
+# Backups of the database (service/backup_services.py), better on another disk.
+# The folder comes from the DJANGO_BACKUP_DIR variable or from the .backup_dir file, which git ignores.
+BACKUP_DIR_FILE = BASE_DIR / '.backup_dir'
+BACKUP_DIR = os.environ.get('DJANGO_BACKUP_DIR', '').strip()
+if not BACKUP_DIR and BACKUP_DIR_FILE.is_file():
+    BACKUP_DIR = BACKUP_DIR_FILE.read_text(encoding='utf-8-sig').strip()
+BACKUP_DIR = Path(BACKUP_DIR or BASE_DIR / 'backups')
 
-STATIC_URL = 'static/'
+# Static files: WhiteNoise serves them from the app folders when DEBUG is off, collectstatic is not needed.
+# Restart the server after changing them.
+WHITENOISE_USE_FINDERS = True
+
+# Without DEBUG the pages hide error details, so they go to the console and to this file
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'timed': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'timed'},
+        'error_file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': BASE_DIR / 'errors.log',
+            'maxBytes': 1_000_000,
+            'backupCount': 3,
+            'encoding': 'utf-8',
+            'delay': True,
+            'level': 'ERROR',
+            'formatter': 'timed',
+        },
+    },
+    'loggers': {
+        'django': {'handlers': ['console', 'error_file'], 'level': 'INFO'},
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

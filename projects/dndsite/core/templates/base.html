@@ -1,0 +1,20 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'base_head.html' %}
+</head>
+<body class="bg-dark text-white">
+    <header>
+        {% include 'base_body_header.html' %}
+    </header>
+    <hr>
+    {% include 'messages.html' %}
+    <div class="container-fluid">
+    {% block content %}
+
+    {% endblock %}
+    </div>
+
+    <script defer type="module" src="{% static 'battlefield/js/api_manager.js' %}"></script>
+</body>
