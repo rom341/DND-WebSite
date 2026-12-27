@@ -17,3 +17,7 @@ CODE_REVIEW*.md
 
 # Server error log
 errors.log*
+
+# Database backups and the path to their folder
+.backup_dir
+backups/

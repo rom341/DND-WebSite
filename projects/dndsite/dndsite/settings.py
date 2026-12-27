@@ -187,6 +187,14 @@ USE_I18N = True
 USE_TZ = True
 
 
+# Backups of the database (service/backup_services.py), better on another disk.
+# The folder comes from the DJANGO_BACKUP_DIR variable or from the .backup_dir file, which git ignores.
+BACKUP_DIR_FILE = BASE_DIR / '.backup_dir'
+BACKUP_DIR = os.environ.get('DJANGO_BACKUP_DIR', '').strip()
+if not BACKUP_DIR and BACKUP_DIR_FILE.is_file():
+    BACKUP_DIR = BACKUP_DIR_FILE.read_text(encoding='utf-8-sig').strip()
+BACKUP_DIR = Path(BACKUP_DIR or BASE_DIR / 'backups')
+
 # Static files: WhiteNoise serves them from the app folders when DEBUG is off, collectstatic is not needed.
 # Restart the server after changing them.
 WHITENOISE_USE_FINDERS = True

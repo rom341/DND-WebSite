@@ -20,6 +20,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'dndsite.settings')
 django_asgi_app = get_asgi_application()
 
 from battlefield import routing
+from service.backup_services import run_backups_in_background
 
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
@@ -31,3 +32,6 @@ application = ProtocolTypeRouter({
         )
     ),
 })
+
+# Only a running site makes backups by itself, manage.py commands do not
+run_backups_in_background()

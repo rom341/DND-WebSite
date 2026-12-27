@@ -1,5 +1,6 @@
 """Rules added while closing the open items of the code review."""
 import json
+import os
 import subprocess
 import sys
 
@@ -177,8 +178,9 @@ def test_queries_do_not_grow_with_characters(game, url):
 
 # R2, R5
 
-def test_asgi_application_starts_without_runserver():
-    result = subprocess.run([sys.executable, "-c", "import dndsite.asgi"], cwd=settings.BASE_DIR, capture_output=True, text=True)
+def test_asgi_application_starts_without_runserver(tmp_path):
+    env = {**os.environ, "DJANGO_BACKUP_DIR": str(tmp_path)}  # never the real backups
+    result = subprocess.run([sys.executable, "-c", "import dndsite.asgi"], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
