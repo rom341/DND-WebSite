@@ -81,46 +81,51 @@ class TestCharacterServices:
         
 @pytest.mark.django_db  
 class TestCharacterStateServices:
-    def test_create_character_state(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        lobby_id = None  # Would need real lobby
+    def test_create_character_state(self, default_test_characters_list, default_test_lobbies_list):
+        character = default_test_characters_list[0]
+        character.max_hit_points = 17
+
+        state = create_character_state(character, default_test_lobbies_list[0])
+
+        assert state.current_hit_points == 17
+        assert get_or_create_character_state_for_lobby(character, default_test_lobbies_list[0]) == state
+        assert get_or_create_character_state_for_lobby(character, default_test_lobbies_list[1]) != state
         
-@pytest.mark.django_db  
-class TestCharacterPositionServices:
-    def test_create_character_position(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        
-        character = Character.objects.create(
-            user=user, character_name='TestChar', entity_base=entity_base
-        )
-        lobby_id = None  # Would need real lobby
-        
-@pytest.mark.django_db  
-class TestCharacterMovement:
-    def test_move_character(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        
-        character = Character.objects.create(
-            user=user, character_name='Mover', entity_base=entity_base
-        )
-        location_id = None  # Would need real location
-        
-    def test_move_to_occupied_position(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        
-        character1 = Character.objects.create(
-            user=user, character_name='Char1', entity_base=entity_base
-        )
-        character2 = Character.objects.create(
-            user=user, character_name='Char2', entity_base=entity_base
-        )
-        
-        # Both characters start at same position
-        
+@pytest.mark.django_db
+class TestCharacterPositions:
+    @pytest.fixture
+    def location(self, default_test_locations_list):
+        return default_test_locations_list[0]
+
+    @pytest.fixture
+    def positions(self, default_test_characters_list, location):
+        return [
+            create_character_position(create_character_state(character, location.lobby), location, row=0, column=column)
+            for column, character in enumerate(default_test_characters_list[:2])
+        ]
+
+    def test_create_character_position(self, positions, location):
+        assert list(get_all_character_positions_in_location(location)) == positions
+        character = positions[1].character_state.character
+        assert get_character_position_in_location(character, location) == positions[1]
+
+    def test_move_character(self, positions, location):
+        character = positions[0].character_state.character
+        assert move_character(character, location, 3, 4)
+        positions[0].refresh_from_db()
+        assert (positions[0].row, positions[0].column) == (3, 4)
+
+    def test_move_to_occupied_position(self, positions, location):
+        character = positions[0].character_state.character
+        assert move_character(character, location, 0, 1) is None
+        positions[0].refresh_from_db()
+        assert (positions[0].row, positions[0].column) == (0, 0)
+
+    def test_is_position_occupied(self, positions, location, default_test_locations_list):
+        assert is_position_occupied(location, 0, 1)
+        assert not is_position_occupied(location, 1, 0)
+        assert not is_position_occupied(default_test_locations_list[1], 0, 1)
+
 @pytest.mark.django_db  
 class TestHealthManagement:
     @pytest.fixture
@@ -144,16 +149,3 @@ class TestHealthManagement:
 
         state.refresh_from_db()
         assert state.current_hit_points == expected
-
-@pytest.mark.django_db  
-class TestPositionManagement:
-    def test_is_position_occupied(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        
-        character = Character.objects.create(
-            user=user, character_name='Occupier', entity_base=entity_base
-        )
-        
-        # Create a position (would need real location)
-

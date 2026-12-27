@@ -13,10 +13,13 @@ export class BattleMediator {
     bindEvents() {
         this.socketService.subscribe("LOCATION_CHANGED", (data) => this.onLocationChanged(data));
 
+        this.socketService.subscribe("LOBBY_CHANGED", () => refreshPageParts());
+
         // Changes made while the connection was lost
         this.socketService.subscribe("RECONNECTED", async () => {
             const battleState = await stateReady;
             this.onLocationChanged(await battleState.battlefieldAPI.getLocation(battleState.selectedLocationData.id));
+            await refreshPageParts();
         });
 
         // Healing, NPCs and new characters come back through the socket, the page need not reload

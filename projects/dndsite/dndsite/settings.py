@@ -53,15 +53,6 @@ CSRF_TRUSTED_ORIGINS = [
 
 STATIC_URL = 'static/'
 
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, "core", "static"),
-    os.path.join(BASE_DIR, "battlefield", "static"),
-    os.path.join(BASE_DIR, "location", "static"),
-    os.path.join(BASE_DIR, "lobby", "static"),
-    os.path.join(BASE_DIR, "characters", "static"),
-    os.path.join(BASE_DIR, "accounts", "static"),
-]
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -74,8 +65,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'widget_tweaks',
-    'rest_framework',
-    'rest_framework.authtoken',
 
     'core',
     'accounts',
@@ -97,24 +86,11 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
-    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
-}
-
 ROOT_URLCONF = 'dndsite.urls'
 
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [
-            os.path.join(BASE_DIR, 'templates'),
-            os.path.join(BASE_DIR, 'battlefield', 'templates'),
-            os.path.join(BASE_DIR, 'accounts', 'templates'),
-            os.path.join(BASE_DIR, 'characters', 'templates'),
-            os.path.join(BASE_DIR, 'lobby', 'templates'),
-            os.path.join(BASE_DIR, 'location', 'templates'),
-        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

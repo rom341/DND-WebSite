@@ -38,8 +38,6 @@ class TestGameMasterRequiredDecorator:
         
         # Add GM user to lobby if gm_user fixture will be used (has 'gm_user' in dependencies)
         # Check if any dependent fixtures or tests reference gmuser
-        import re
-        test_name = request.node.name
         
         try:
             gmuser = User.objects.get(username='gmuser')

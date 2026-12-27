@@ -51,7 +51,7 @@ def test_non_member_cannot_select_a_location(game):
 
 
 @pytest.mark.parametrize("form_id,url", [
-    ("heal-character", "/characters/heal_cahracter/"), ("add-npc-to-lobby-form", "/lobby/add_npc_to_lobby/"),
+    ("heal-character", "/characters/heal_character/"), ("add-npc-to-lobby-form", "/lobby/add_npc_to_lobby/"),
 ])
 def test_forms_post_to_their_url(game, form_id, url):
     html = http(game.gm, game.lobby).get("/battlefield/").content.decode()
@@ -62,7 +62,7 @@ def test_forms_post_to_their_url(game, form_id, url):
 def test_current_hit_points_are_shown(game):
     client = http(game.player, game.lobby, game.location)
     assert 'HP: <span class="current-hit-points">10</span>/20' in client.get("/battlefield/").content.decode()
-    client.post("/characters/heal_cahracter/", {"character": game.player_character.id, "heal_action_type": 1, "health_value": 0})
+    client.post("/characters/heal_character/", {"character": game.player_character.id, "heal_action_type": 1, "health_value": 0})
     assert "HP: 20" in client.get("/characters/my_characters_list/").content.decode()
 
 

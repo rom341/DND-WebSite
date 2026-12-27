@@ -5,31 +5,27 @@ from lobby.models import Lobby
 from location.models import Location
 
 # Create your models here.
-class CharacterSpells(models.Model):
-    spell_name = models.CharField(max_length=50)
-    atack_roll = models.CharField(max_length=10)
+class Ability(models.Model):
+    """A skill or a spell."""
+    class Kind(models.TextChoices):
+        SKILL = "skill", "Skill"
+        SPELL = "spell", "Spell"
+
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    name = models.CharField(max_length=50)
+    attack_roll = models.CharField(max_length=10)
     damage_dice = models.CharField(max_length=10)
     damage_dice_count = models.IntegerField(default=1)
-    damage_modificator = models.IntegerField(default=0)
-    saving_throw = models.CharField(max_length=5)
-    is_using_spell_circle = models.BooleanField(default=True)
-    required_spell_circle = models.IntegerField(default=1)
-
-    def __str__(self):
-         return f"ID{self.id}: {self.spell_name}"
-
-class CharacterSkills(models.Model):
-    skill_name = models.CharField(max_length=50)
-    atack_roll = models.CharField(max_length=10)
-    damage_dice = models.CharField(max_length=10)
-    damage_dice_count = models.IntegerField(default=1)
-    damage_modificator = models.IntegerField(default=0)
-    saving_throw = models.CharField(max_length=5)
+    damage_modifier = models.IntegerField(default=0)
+    saving_throw = models.CharField(max_length=5, default="dex")
     is_using_spell_circle = models.BooleanField(default=False)
     required_spell_circle = models.IntegerField(default=1)
 
+    class Meta:
+        verbose_name_plural = "abilities"
+
     def __str__(self):
-         return f"ID{self.id}: {self.skill_name}"
+        return f"ID{self.id}: {self.name}"
 
 class CharacterSpellCircleSlots(models.Model):
     circle_1 = models.IntegerField(default=0)
@@ -57,17 +53,11 @@ class CharacterMoney(models.Model):
 
 class CharacterStats(models.Model):
     strength = models.IntegerField(default=0)
-    """Main character stat СИЛА"""
     dexterity = models.IntegerField(default=0)
-    """Main character stat ЛОВКОСТЬ"""
     constitution = models.IntegerField(default=0)
-    """Main character stat ТЕЛОСЛОЖЕНИЕ"""
     intelligence = models.IntegerField(default=0)
-    """Main character stat ИНТЕЛЛЕКТ"""
     wisdom = models.IntegerField(default=0)
-    """Main character stat МУДРОСТЬ"""
     charisma = models.IntegerField(default=0)
-    """Main character stat ХАРИЗМА"""
     
     def __str__(self):
         return f"ID{self.id}: str {self.strength}, dex {self.dexterity}, con {self.constitution}, int  {self.intelligence}, wis {self.wisdom}, cha {self.charisma}"

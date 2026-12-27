@@ -9,7 +9,8 @@ import { GridMath } from "../services/math.js";
 
 
 class Game {
-    constructor(canvasElement, cellWidth, cellHeight, battleState) {
+    constructor(canvasElement, cellWidth, cellHeight, battleState, socketService) {
+        this.socketService = socketService;
         this.canvas = canvasElement
         this.battleState = battleState;
         
@@ -39,10 +40,8 @@ class Game {
     }
     
     initControllers() {
-        const socketService = new SocketService(getBattlefieldSocketUrl(this.battleState.lobbyData.id));
-        socketService.connect();
-        this.mediator =  new BattleMediator(this, socketService);
-        this.characterSellectController = new SelectCharacterController();
+        this.mediator = new BattleMediator(this, this.socketService);
+        this.characterSelectController = new SelectCharacterController();
     }
 
     initViewport() {
@@ -75,27 +74,34 @@ class Game {
             && col < this.selectedLocationData.columnsCount && row < this.selectedLocationData.rowsCount;
         if (!isOnMap) return;
 
-        this.characterSellectController.updateCoords(col, row);
+        this.characterSelectController.updateCoords(col, row);
         
         const characterOnPosition = this.selectedLocationData.characterPositions.find(pos => 
             Number(pos.column) === col && Number(pos.row) === row
         );
         
         if (characterOnPosition) {
-            this.characterSellectController.setCharacter(characterOnPosition.character_state.character.id);
+            this.characterSelectController.setCharacter(characterOnPosition.character_state.character.id);
         }
     }
 }
 
 async function runBattleRender() {
     const battleState = await stateReady;
-    if (battleState.selectedLocationData.id === -1) return; // the lobby has no locations yet
+    const socketService = new SocketService(getBattlefieldSocketUrl(battleState.lobbyData.id));
+    socketService.connect();
+    if (battleState.selectedLocationData.id === -1) {
+        // No locations yet: the map appears when the GM creates the first one
+        socketService.subscribe("LOBBY_CHANGED", () => window.location.reload());
+        socketService.subscribe("RECONNECTED", () => window.location.reload());
+        return;
+    }
     const canvasElement = document.getElementById("canvas-location-view");
 
     const cellWidth = 100;
     const cellHeight = 100;
 
-    const game = new Game(canvasElement, cellWidth, cellHeight, battleState);
+    const game = new Game(canvasElement, cellWidth, cellHeight, battleState, socketService);
     
     canvasElement.addEventListener('click', (e) => {
         game.onCanvasClick(e);
@@ -103,8 +109,8 @@ async function runBattleRender() {
 
     document.getElementById('move-character-button').addEventListener('click', async (e) => {
         e.preventDefault();
-        const selectedCharacterId = game.characterSellectController.getSelectedCharacterId();
-        const selectedCell = game.characterSellectController.getSelectedCords();
+        const selectedCharacterId = game.characterSelectController.getSelectedCharacterId();
+        const selectedCell = game.characterSelectController.getSelectedCords();
         if (selectedCharacterId) {
             game.notifyCharacterMove(
                 selectedCharacterId,

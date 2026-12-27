@@ -1,6 +1,5 @@
 from django import forms
 from characters.models import Character, HealActionType
-from django.db import models
 
 class HealCharacterForm(forms.Form):
     character = forms.ModelChoiceField(queryset=Character.objects.none(), label="Character")

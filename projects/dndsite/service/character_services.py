@@ -3,8 +3,8 @@ import itertools
 from django.db import transaction
 
 from characters.models import (
-    Character, CharacterMoney, CharacterPosition, CharacterSkills, CharacterSpellCircleSlots, CharacterSpells,
-    CharacterState, CharacterStats, EntityBase, HealActionType,
+    Ability, Character, CharacterMoney, CharacterPosition, CharacterSpellCircleSlots, CharacterState,
+    CharacterStats, EntityBase, HealActionType,
 )
 from characters.utils.importers.longstory_character_importer import parse_longstory_character
 from lobby.models import Lobby
@@ -90,11 +90,10 @@ def import_longstory_character(user, file_content: str) -> Character:
     """Raise GameRuleError when the file is not a Long Story Short character."""
     return create_player_character(user, **parse_longstory_character(file_content))
 
-def create_skill(fields: dict) -> CharacterSkills:
-    return CharacterSkills.objects.create(**fields)
-
-def create_spell(fields: dict) -> CharacterSpells:
-    return CharacterSpells.objects.create(is_using_spell_circle=True, **fields)
+def create_ability(kind: str, fields: dict) -> Ability:
+    if kind == Ability.Kind.SPELL:
+        fields = {**fields, "is_using_spell_circle": True}
+    return Ability.objects.create(kind=kind, **fields)
 
 def get_characters_in_location(location: Location):
     return Character.objects.filter(states__position__location=location)
@@ -153,9 +152,6 @@ def get_character_position_in_location(character: Character, location: Location)
 
 def get_all_character_positions_in_location(location: Location):
     return CharacterPosition.objects.filter(location=location).select_related('character_state__character__entity_base')
-
-def get_all_character_positions_in_location_by_id(location_id: int):
-    return CharacterPosition.objects.filter(location__id=location_id).select_related('character_state__character')
 
 def move_character(character: Character, location: Location, new_row: int, new_column: int):
     current_position = get_character_position_in_location(character, location)

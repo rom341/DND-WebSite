@@ -9,7 +9,7 @@ export function getBattlefieldSocketUrl(lobbyId) {
     return `${protocol}://${window.location.host}/ws/battlefield/${lobbyId}/`;
 }
 
-// Events: LOCATION_CHANGED (data of the location), RECONNECTED
+// Events: LOCATION_CHANGED (data of the location), LOBBY_CHANGED (locations or members), RECONNECTED
 export class SocketService {
     constructor (url) {
         this.url = url;
@@ -29,7 +29,8 @@ export class SocketService {
         this.socket.onmessage = (event) => {
             // Map updates come as JSON, error messages as ready HTML
             if (event.data.startsWith('{')) {
-                this.publish("LOCATION_CHANGED", JSON.parse(event.data));
+                const data = JSON.parse(event.data);
+                this.publish(data.event || "LOCATION_CHANGED", data);
             } else {
                 showServerMessage(event.data);
             }

@@ -28,11 +28,7 @@ def get_location_by_id(location_id: int) -> Optional[Location]:
 
 
 def get_locations_for_lobby(lobby: Lobby) -> QuerySet[Location]:
-    return get_locations_for_lobby_by_id(lobby.id)
-
-
-def get_locations_for_lobby_by_id(lobby_id: int) -> QuerySet[Location]:
-    return Location.objects.filter(lobby_id=lobby_id).prefetch_related('character_positions__character_state__character')
+    return Location.objects.filter(lobby=lobby).prefetch_related('character_positions__character_state__character')
 
 
 def has_user_access_to_location(user: User, location: Location) -> bool:

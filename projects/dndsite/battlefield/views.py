@@ -8,8 +8,6 @@ from lobby.forms.remove_character_form import RemoveCharacterForm
 from lobby.forms.add_user_to_lobby_form import AddUserToLobbyForm
 from battlefield.forms.create_location_form import CreateLocationForm
 from battlefield.forms.move_character_form import MoveCharacterForm
-from battlefield.utils.contexts.battlefield_context import BattleieldContextContainer
-from battlefield.utils.contexts.location_map_context import LocationMapContext
 from battlefield.utils.decorators import lobby_id_in_session_required, lobby_membership_required
 from characters.forms.heal_character_form import HealCharacterForm
 from service import character_services as chars_service
@@ -76,21 +74,21 @@ def battlefield(request:  HttpRequest):
             add_npc_form = AddNPCToLobbyForm(lobby=lobby)
             remove_character_form = RemoveCharacterForm(available_characters=characters_available_for_current_user)
     
-    battlefield_context_container = BattleieldContextContainer(
-        current_lobby=lobby,
-        locations_list=locations_list,
-        users_list=get_users_in_lobby(lobby),
-        move_character_form=move_character_form,
-        add_character_form=add_character_form,
-        add_npc_form=add_npc_form,
-        add_user_form=add_user_form,
-        create_location_form=create_location_form,
-        heal_character_form=heal_character_form,
-        location_map_context=LocationMapContext.for_location(current_location)
-    )
-    context = battlefield_context_container.get_context()
-    context['is_game_master'] = user_is_game_master
-    context['remove_character_form'] = remove_character_form
+    context = {
+        'is_game_master': user_is_game_master,
+        'current_lobby': lobby,
+        'current_location': current_location,
+        'locations_list': locations_list,
+        'users_list': get_users_in_lobby(lobby),
+        'character_positions': chars_service.get_all_character_positions_in_location(current_location),
+        'move_character_form': move_character_form,
+        'heal_character_form': heal_character_form,
+        'add_character_form': add_character_form,
+        'add_npc_form': add_npc_form,
+        'remove_character_form': remove_character_form,
+        'add_user_form': add_user_form,
+        'create_location_form': create_location_form,
+    }
     session_manager.set_current_location_id(location_id=current_location_id)
     return render(request, 'battlefield.html', context)
     

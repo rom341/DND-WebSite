@@ -1,7 +1,11 @@
 import random
 
+# '999999999d6' would hang the server
+MAX_DICE = 100
+MAX_FACES = 1000
+
 def dice_roller(dice_notation):
-    """ Кидает кости согласно нотации в формате 'NdM', где N - количество костей, M - количество граней на каждой кости."""
+    """Roll dice written as 'NdM': N dice with M faces. Wrong input gives no rolls."""
 
     try:
         parts = dice_notation.split('d')
@@ -12,7 +16,7 @@ def dice_roller(dice_notation):
 
         num_face = int(parts[1])
 
-        if num_dice <= 0 or num_face <= 0:
+        if not 1 <= num_dice <= MAX_DICE or not 1 <= num_face <= MAX_FACES:
             return [], 0
         
         rolls = []

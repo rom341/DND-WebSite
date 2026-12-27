@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from unittest.mock import Mock, MagicMock, patch
 import core.managers as managers
 
@@ -71,19 +71,18 @@ class TestSessionManager:
         assert location_id is None
     
     def test_create_manager_from_request(self, mock_session):
-        # Simulating a Django request object with session
-        pass
+        manager = get_session_manager().get_session_manager(mock_session)
+        assert manager.get_current_lobby_id() == 123
 
-@pytest.mark.django_db  
+@pytest.mark.django_db
 class TestSessionManagerWithModels:
-    @pytest.fixture
-    def create_test_data(self):
-        from lobby.models import Lobby
-        from location.models import Location
-        
-        return True
-    
-    def test_get_current_lobby_with_model(self, mock_session):
-        # This would require mocking the Lobby model's get_lobby_by_id method
-        pass
+    def test_get_current_lobby_and_location(self, default_test_locations_list):
+        location = default_test_locations_list[1]
+        manager = get_session_manager()({'current_lobby_id': location.lobby_id, 'current_location_id': location.id})
+        assert manager.get_current_lobby() == location.lobby
+        assert manager.get_current_location() == location
 
+    def test_missing_objects_are_none(self):
+        manager = get_session_manager()({'current_lobby_id': 1, 'current_location_id': 1})
+        assert manager.get_current_lobby() is None
+        assert manager.get_current_location() is None

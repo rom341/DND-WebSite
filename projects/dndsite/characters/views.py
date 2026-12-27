@@ -3,10 +3,11 @@ from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 
 from core.managers.SessionManager import SessionManager
-from characters.forms.ability_forms import SkillForm, SpellForm
+from characters.forms.ability_forms import AbilityForm
 from characters.forms.create_character_form import CharacterDetailsForm, EntityBaseForm
 from characters.forms.heal_character_form import HealCharacterForm
 from characters.forms.uploading_json_files_form import JsonUploadForm
+from characters.models import Ability
 from django.forms.models import model_to_dict
 from django.contrib import messages
 
@@ -62,21 +63,12 @@ def _render_create_character(request, upload_form):
     })
 
 @login_required
-def create_skill(request):
-    return _create_ability(request, SkillForm, chars_service.create_skill, 'create_skill.html')
-
-@login_required
-def create_spell(request):
-    return _create_ability(request, SpellForm, chars_service.create_spell, 'create_spell.html')
-
-def _create_ability(request, form_class, create, template_name):
-    if request.method == 'POST':
-        form = form_class(request.POST)
-        if form.is_valid():
-            create(form.cleaned_data)
-            return redirect('main_page')
-        messages.info(request, form.errors.as_text())
-    return render(request, template_name)
+def create_ability(request, kind):
+    form = AbilityForm(request.POST or None, kind=kind)
+    if request.method == 'POST' and form.is_valid():
+        chars_service.create_ability(kind, form.cleaned_data)
+        return redirect('main_page')
+    return render(request, 'create_ability.html', {'form': form, 'kind_label': Ability.Kind(kind).label})
 
 @login_required
 def my_characters_list(request):

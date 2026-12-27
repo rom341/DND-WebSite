@@ -18,7 +18,7 @@ from django.test import Client
 
 from battlefield.routing import websocket_urlpatterns
 from characters.models import Character, CharacterPosition, CharacterState, EntityBase, HealActionType
-from lobby.models import Lobby, LobbyMembershipUser, LobbyRole
+from lobby.models import LobbyMembershipUser, LobbyRole
 from location.models import Location
 from service import lobby_services
 from service.character_services import change_health, get_characters_available_for_user_in_location
@@ -113,10 +113,9 @@ def test_battlefield_ignores_location_of_another_lobby(game):
     assert not response.context["character_positions"].exists()
 
 
-def test_positions_api_and_select_location(game):
+def test_location_api_and_select_location(game):
     client = http(game.gm, game.lobby, game.location)
-    url = f"/battlefield/get_character_positions_in_location/{game.location.id}/"
-    assert len(client.get(url).json()) == 2
+    assert len(client.get(f"/api/location/{game.location.id}").json()["character_positions"]) == 2
     assert client.post("/battlefield/select_location/", {"location_id": game.location.id}).status_code == 204
 
 
@@ -185,7 +184,7 @@ def test_bad_messages_do_not_close_the_socket(game):
     (HealActionType.Damage, 5, 5), (HealActionType.Damage, 0, 10), (HealActionType.Damage, 99999, -10000),
 ])
 def test_heal_view(game, action, value, expected):
-    response = http(game.player, game.lobby, game.location).post("/characters/heal_cahracter/", {
+    response = http(game.player, game.lobby, game.location).post("/characters/heal_character/", {
         "character": game.player_character.id, "heal_action_type": action, "health_value": value})
     assert response.status_code == 200
     assert game.player_character.states.get().current_hit_points == expected
@@ -201,8 +200,8 @@ def test_heal_keeps_hit_points_above_maximum(game):
 def test_player_cannot_damage_foreign_character(game):
     client = http(game.player, game.lobby, game.location)
     data = {"character": game.gm_character.id, "heal_action_type": HealActionType.Damage, "health_value": 5}
-    assert client.post("/characters/heal_cahracter/", data).status_code == 400
-    assert client.get("/characters/heal_cahracter/").status_code == 400
+    assert client.post("/characters/heal_character/", data).status_code == 400
+    assert client.get("/characters/heal_character/").status_code == 400
     assert game.gm_character.states.get().current_hit_points == 10
 
 
@@ -222,7 +221,7 @@ def test_player_is_added_when_player_role_is_missing(game):
     LobbyMembershipUser.objects.filter(role__name="Player").delete()
     LobbyRole.objects.filter(name="Player").delete()
     response = http(game.gm, game.lobby).post(
-        "/api/lobby/add_user_to_lobby/", {"lobbyId": game.lobby.id, "selectedUserId": game.player.id})
+        "/api/lobby/add_user", {"lobbyId": game.lobby.id, "selectedUserId": game.player.id}, content_type="application/json")
     assert response.status_code == 200
     assert LobbyMembershipUser.objects.get(user=game.player).role.name == "Player"
 
@@ -237,11 +236,15 @@ def test_gm_adds_npc(game):
     assert http(game.player, game.lobby).post("/lobby/add_npc_to_lobby/", data).status_code == 403
 
 
+def add_character(client, character, location, row, column):
+    return client.post("/api/location/add_character", {
+        "lobbyId": int(client.session["current_lobby_id"]), "characterId": character.id, "locationId": location.id,
+        "targetRow": row, "targetColumn": column}, content_type="application/json")
+
+
 def test_gm_adds_character(game):
     character = Character.objects.create(user=game.player, character_name="new")
-    data = {"character_id": character.id, "location_id": game.location.id, "target_row": 1, "target_column": 3}
     client = http(game.gm, game.lobby)
-    assert client.post("/lobby/add_character_to_lobby/", data).status_code == 200
+    assert add_character(client, character, game.location, 1, 3).status_code == 200
     assert position(character) == (1, 3)
-    data["location_id"] = game.foreign_location.id
-    assert client.post("/lobby/add_character_to_lobby/", data).status_code == 400
+    assert add_character(client, character, game.foreign_location, 1, 3).status_code == 400

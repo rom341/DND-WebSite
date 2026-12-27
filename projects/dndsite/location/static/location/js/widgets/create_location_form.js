@@ -1,4 +1,5 @@
-import { stateReady, updateLocationData } from '../../../battlefield/js/battle_state.js';
+import { stateReady } from '../../../battlefield/js/battle_state.js';
+import { finishAction } from '../../../core/js/submit_form.js';
 
 async function sendLocationCreateMessage() {
     const battleState = await stateReady;
@@ -17,15 +18,14 @@ async function sendLocationCreateMessage() {
         locationColumnsCount: parseInt(locationColumnsCountElement.value)
     };
 
-    const createdLocationData = await battleState.battlefieldAPI.createLocation(newLocationData);
-    updateLocationData(createdLocationData);
+    await battleState.battlefieldAPI.createLocation(newLocationData);
 }
 
 async function initCreateLocationForm() {
     document.getElementById('create-location-widget-button').addEventListener('click', async (e) => {
         try {
             await sendLocationCreateMessage();
-            window.location.reload();
+            finishAction('Location created');
         } catch (error) {
             window.alert(error.message);
         }

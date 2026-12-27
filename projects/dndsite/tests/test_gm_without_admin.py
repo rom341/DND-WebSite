@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 
 from characters.models import Character, CharacterPosition, EntityBase
-from tests.test_game_access import game, http, place  # noqa: F401 (game is a fixture)
+from tests.test_game_access import add_character, game, http, place  # noqa: F401 (game is a fixture)
 
 pytestmark = pytest.mark.django_db
 
@@ -95,8 +95,7 @@ def test_removed_player_character_keeps_its_data(game):
     assert remove(game.gm, game, game.player_character.id) == 200
     assert not CharacterPosition.objects.filter(character_state__character=game.player_character).exists()
     assert game.player_character.states.get().current_hit_points == 10
-    data = {"character_id": game.player_character.id, "location_id": game.location.id, "target_row": 3, "target_column": 3}
-    assert http(game.gm, game.lobby).post("/lobby/add_character_to_lobby/", data).status_code == 200
+    assert add_character(http(game.gm, game.lobby), game.player_character, game.location, 3, 3).status_code == 200
     assert game.player_character.states.get().current_hit_points == 10
 
 

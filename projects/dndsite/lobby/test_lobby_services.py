@@ -2,12 +2,12 @@ import pytest
 from django.contrib.auth.models import User
 from .models import Lobby, DefaultRoles, LobbyRole, LobbyMembershipUser
 from characters.models import EntityBase, Character
-from service.character_services import create_character_state
+from service.character_services import create_character_position, create_character_state
 from service.role_services import get_gm_role, is_game_master
 from service.lobby_services import (
     create_lobby_with_gm, add_user_as_player_to_lobby, 
     add_user_as_gm_to_lobby,
-    create_lobby, add_user_to_lobby, get_lobby_by_id, get_users_in_lobby
+    create_lobby, add_user_to_lobby, get_characters_in_lobby, get_lobby_by_id, get_users_in_lobby
 )
 
 @pytest.mark.django_db  
@@ -104,17 +104,13 @@ class TestLobbyUserManagement:
         
         assert len(users_in_lobby) == 2
         
-    def test_get_characters_in_lobby(self):
-        user = User.objects.create_user(username='testuser', password='password')
-        entity_base = EntityBase.objects.create(entity_base_name='Human Warrior')
-        lobby = create_lobby('Test Lobby')
-        
-        Character.objects.create(
-            user=user, character_name='Char1', entity_base=entity_base
-        )
-        Character.objects.create(
-            user=user, character_name='Char2', entity_base=entity_base
-        )
+    def test_get_characters_in_lobby(self, default_test_characters_list, default_test_locations_list):
+        placed, not_placed = default_test_characters_list[:2]
+        location = default_test_locations_list[0]
+        create_character_position(create_character_state(placed, location.lobby), location, row=0, column=0)
+        create_character_state(not_placed, location.lobby)
+
+        assert list(get_characters_in_lobby(location.lobby)) == [placed]
         
         # Note: Characters need to be in lobby via states/positions for this query
         

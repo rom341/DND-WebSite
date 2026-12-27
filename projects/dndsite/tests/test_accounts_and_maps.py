@@ -3,9 +3,11 @@ import json
 import re
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
 from django.test import Client
+from django.urls import resolve
 
 from battlefield.forms.create_location_form import CreateLocationForm
 from location.models import Location
@@ -50,12 +52,12 @@ def test_refused_registration_explains_why(change, word):
 
 
 @pytest.mark.parametrize("rows,columns,status", [
-    (1, 1, 200), (100, 100, 200), (101, 5, 400), (5, 101, 400), (0, 5, 400), (5, -3, 400), (10**9, 5, 400), ("abc", 5, 400),
+    (1, 1, 200), (100, 100, 200), (101, 5, 400), (5, 101, 400), (0, 5, 400), (5, -3, 400), (10**9, 5, 400), ("abc", 5, 422),
 ])
 def test_map_size_is_limited(game, rows, columns, status):
     data = {"lobbyId": game.lobby.id, "locationName": "Cave", "locationDescription": "dark",
             "locationRowsCount": rows, "locationColumnsCount": columns}
-    response = post_json(http(game.gm, game.lobby), "/battlefield/create_location_api/", data)
+    response = post_json(http(game.gm, game.lobby), "/api/location/create", data)
     assert response.status_code == status
     assert list(Location.objects.filter(name="Cave").values_list("description", flat=True)) == (["dark"] if status == 200 else [])
 
@@ -74,3 +76,11 @@ def test_every_static_file_of_the_pages_exists(game):
     files = set(re.findall(r'(?:src|href)="?/static/([^"\s>]+)', html))
     assert len(files) > 10
     assert [name for name in files if not finders.find(name)] == []
+
+
+def test_every_api_address_in_the_scripts_exists():
+    scripts = [path for path in settings.BASE_DIR.glob("*/static/**/*.js") if "vendor" not in path.parts]
+    used = {address for path in scripts for address in re.findall(r"['`](/api/[^'`]+)['`]", path.read_text(encoding="utf-8"))}
+    assert len(used) >= 8
+    for address in used:
+        resolve(re.sub(r"\$\{\w+\}", "1", address))

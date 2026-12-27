@@ -1,10 +1,14 @@
-// The parts of the page rendered by the server that depend on the characters of the location
+// The parts of the page rendered by the server that change during a game
 const SELECTS = [
+    '#location-select',
     '#move-character-request [name="name"]',
     '#heal-character [name="character"]',
     '#remove-character [name="character"]',
     '#add-npc-to-lobby-form [name="entity_base"]',
+    '#add-npc-to-lobby-form [name="location"]',
     '#add-character-to-location-widget [name="character_id"]',
+    '#add-character-to-location-widget [name="location_id"]',
+    '#add-user-to-lobby-widget [name="user_id"]',
 ];
 
 export async function updateCharacterList(characterPositions) {
@@ -37,6 +41,10 @@ export async function refreshPageParts() {
         });
         list.replaceWith(newList);
     }
+
+    const users = document.getElementById('users-list');
+    const newUsers = page.getElementById('users-list');
+    if (users && newUsers) users.replaceWith(newUsers);
 
     SELECTS.forEach(selector => {
         const select = document.querySelector(selector);

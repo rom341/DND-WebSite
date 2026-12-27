@@ -1,15 +1,13 @@
-from ninja import NinjaAPI
+from ninja import Router
 from ninja.errors import HttpError
-from ninja.security import django_auth
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import auth
 from accounts.schemas import UserDescriptionSchema, UserRegisterSchema, UserLoginSchema
 from service.account_services import AccountError, LoginBlocked, authenticate_user, logout_user, register_new_user
 
 
-app = NinjaAPI(auth=django_auth, docs_decorator=staff_member_required)
+router = Router()
 
-@app.post("accounts/register", response=UserDescriptionSchema, auth=None)
+@router.post("register", response=UserDescriptionSchema, auth=None)
 def register_user(request, user: UserRegisterSchema):
     try:
         new_user = register_new_user(**user.model_dump())
@@ -19,7 +17,7 @@ def register_user(request, user: UserRegisterSchema):
     auth.login(request, new_user)
     return new_user
 
-@app.post("accounts/login", response=UserDescriptionSchema, auth=None)
+@router.post("login", response=UserDescriptionSchema, auth=None)
 def login_user(request, user: UserLoginSchema):
     try:
         authenticated_user = authenticate_user(request, **user.model_dump())
@@ -31,6 +29,6 @@ def login_user(request, user: UserLoginSchema):
     auth.login(request, authenticated_user)
     return authenticated_user
 
-@app.post("accounts/logout")
+@router.post("logout")
 def logout(request):
     logout_user(request=request)

@@ -10,8 +10,8 @@ def test_user_registrations_api(client):
         "first_name": "name",
         "last_name": "lastName"
     }
-    responce = client.post("/api/accounts/register", payload, format='json')
-    assert responce.status_code == 200
+    response = client.post("/api/accounts/register", payload, content_type='application/json')
+    assert response.status_code == 200
     
 @pytest.mark.django_db
 def test_admin_login(client, user_credentials_admin, default_test_users_list):
@@ -19,8 +19,8 @@ def test_admin_login(client, user_credentials_admin, default_test_users_list):
         "username": user_credentials_admin["username"],
         "password": user_credentials_admin["password"]
     }
-    responce = client.post("/api/accounts/login", login_payload, format='json')
-    assert responce.status_code == 200
+    response = client.post("/api/accounts/login", login_payload, content_type='application/json')
+    assert response.status_code == 200
     user = get_user(client)
     
     assert user.is_authenticated
@@ -33,8 +33,8 @@ def test_player_login(client, user_credentials_player, default_test_users_list):
         "username": user_credentials_player["username"],
         "password": user_credentials_player["password"]
     }
-    responce = client.post("/api/accounts/login", login_payload, format='json')
-    assert responce.status_code == 200
+    response = client.post("/api/accounts/login", login_payload, content_type='application/json')
+    assert response.status_code == 200
     user = get_user(client)
     
     assert user.is_authenticated
@@ -43,5 +43,5 @@ def test_player_login(client, user_credentials_player, default_test_users_list):
     
 @pytest.mark.django_db
 def test_player_logout_api(auth_client_player):
-    responce = auth_client_player.post("/api/accounts/logout")
-    assert responce.status_code == 200
+    response = auth_client_player.post("/api/accounts/logout")
+    assert response.status_code == 200

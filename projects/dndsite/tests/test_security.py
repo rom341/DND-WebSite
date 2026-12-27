@@ -24,10 +24,9 @@ def post_json(client, url, data):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("username,status", zip(USERS, [403, 403, 200, 200]))
+@pytest.mark.parametrize("username,status", zip(USERS, [401, 403, 200, 200]))
 @pytest.mark.parametrize("url", [
-    "/lobby/get_lobby/{lobby}/", "/lobby/get_locations_for_lobby/{lobby}/",
-    "/battlefield/get_location/{location}/", "/battlefield/get_character_positions_in_location/{location}/",
+    "/api/lobby/{lobby}", "/api/location/{location}",
 ])
 def test_only_members_read_game_data(game, url, username, status):
     url = url.format(lobby=game.lobby.id, location=game.location.id)
@@ -36,18 +35,17 @@ def test_only_members_read_game_data(game, url, username, status):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("url", [
-    "/lobby/get_lobby/99999/", "/lobby/get_locations_for_lobby/99999/",
-    "/battlefield/get_location/99999/", "/battlefield/get_character_positions_in_location/99999/",
+    "/api/lobby/99999", "/api/location/99999",
 ])
 def test_missing_objects_look_like_foreign_ones(game, url):
     assert http(game.gm, game.lobby).get(url).status_code == 403
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("username,status", zip(USERS, [403, 403, 403, 200]))
+@pytest.mark.parametrize("username,status", zip(USERS, [401, 403, 403, 200]))
 def test_only_gm_creates_locations(game, username, status):
     data = {"lobbyId": game.lobby.id, "locationName": "Cave", "locationRowsCount": 7, "locationColumnsCount": 8}
-    assert post_json(client_for(game, username), "/battlefield/create_location_api/", data).status_code == status
+    assert post_json(client_for(game, username), "/api/location/create", data).status_code == status
     assert Location.objects.filter(name="Cave").exists() == (status == 200)
 
 
@@ -66,7 +64,7 @@ def test_registration_login_and_logout_still_work():
     assert post_json(client, "/api/accounts/register", user).status_code == 200
     assert client.get("/lobby/").status_code == 200
     assert client.post("/api/accounts/logout").status_code == 200
-    assert client.get("/battlefield/get_location/1/").status_code == 403
+    assert client.get("/api/location/1").status_code == 401
     assert post_json(client, "/api/accounts/login", user).status_code == 200
     assert client.get("/lobby/").status_code == 200
 
@@ -76,8 +74,8 @@ def test_changing_requests_need_a_csrf_token(game):
     client = Client(enforce_csrf_checks=True)
     client.force_login(game.gm)
     assert client.post("/api/accounts/logout").status_code == 403
-    assert post_json(client, "/api/location/add_character_to_location", {}).status_code == 403
-    assert post_json(client, "/battlefield/create_location_api/", {}).status_code == 403
+    assert post_json(client, "/api/location/add_character", {}).status_code == 403
+    assert post_json(client, "/api/location/create", {}).status_code == 403
 
 
 PUBLIC = {"", "accounts/main_page/", "accounts/login/", "accounts/register/", "api/accounts/login", "api/accounts/register", "api/"}

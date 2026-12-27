@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from battlefield.utils.dice_roller import dice_roller
 
 class TestDiceRoller:
@@ -79,6 +79,10 @@ class TestDiceRoller:
     def test_complex_roll(self):
         result, total = dice_roller('2d4+3')
         
-        # Note: Current implementation only handles 'NdM' format
-        # This would need enhanced parser to handle modifiers
+        # Modifiers are not supported
+        assert (result, total) == ([], 0)
 
+    def test_number_of_dice_is_limited(self):
+        assert len(dice_roller('100d1000')[0]) == 100
+        assert dice_roller('101d6') == ([], 0)
+        assert dice_roller('1d1001') == ([], 0)

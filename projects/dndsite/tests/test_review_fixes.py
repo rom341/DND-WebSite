@@ -16,7 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from characters.models import Character, CharacterPosition
 from lobby.models import Lobby
 from location.models import Location
-from tests.test_game_access import game, http, place, position  # noqa: F401 (game is a fixture)
+from tests.test_game_access import add_character, game, http, place, position  # noqa: F401 (game is a fixture)
 
 pytestmark = pytest.mark.django_db
 
@@ -111,9 +111,8 @@ def test_npcs_that_do_not_fit_are_not_created(game):
 
 def test_character_is_not_placed_on_an_occupied_cell(game):
     new = Character.objects.create(user=game.player, character_name="new")
-    data = {"character_id": new.id, "location_id": game.location.id, "target_row": 2, "target_column": 2}
-    response = http(game.gm, game.lobby).post("/lobby/add_character_to_lobby/", data)
-    assert (response.status_code, response.content) == (400, b"Position occupied")
+    response = add_character(http(game.gm, game.lobby), new, game.location, 2, 2)
+    assert (response.status_code, response.json()) == (400, {"detail": "Position occupied"})
     assert not new.states.exists()
 
 
@@ -141,25 +140,25 @@ def test_wrong_ids_are_not_server_errors(game, value):
 
     def status(url, data):
         return client.post(url, json.dumps(data), content_type="application/json").status_code
-    assert status("/api/lobby/add_user_to_lobby/", {"lobbyId": value, "selectedUserId": game.stranger.id}) == 405
-    assert status("/api/lobby/add_user_to_lobby/", {"lobbyId": game.lobby.id, "selectedUserId": value}) == 404
+    assert status("/api/lobby/add_user", {"lobbyId": value, "selectedUserId": game.stranger.id}) in (403, 422)
+    assert status("/api/lobby/add_user", {"lobbyId": game.lobby.id, "selectedUserId": value}) in (404, 422)
     data = {"lobbyId": value, "locationName": "x", "locationRowsCount": 5, "locationColumnsCount": 5}
-    assert status("/battlefield/create_location_api/", data) == 400
+    assert status("/api/location/create", data) in (403, 422)
     data = {"lobbyId": game.lobby.id, "characterId": value, "locationId": game.location.id, "targetRow": 1, "targetColumn": 1}
-    assert status("/api/location/add_character_to_location", data) in (404, 422)
+    assert status("/api/location/add_character", data) in (404, 422)
 
 
 def test_user_is_added_once(game):
     response = http(game.gm, game.lobby).post(
-        "/api/lobby/add_user_to_lobby/", {"lobbyId": game.lobby.id, "selectedUserId": game.player.id})
+        "/api/lobby/add_user", {"lobbyId": game.lobby.id, "selectedUserId": game.player.id},
+        content_type="application/json")
     assert response.status_code == 400
 
 
 # P1: the number of queries does not depend on the number of characters
 
 @pytest.mark.parametrize("url", [
-    "/lobby/get_lobby/{0}/", "/lobby/get_locations_for_lobby/{0}/", "/battlefield/get_location/{1}/",
-    "/battlefield/get_character_positions_in_location/{1}/", "/battlefield/",
+    "/api/lobby/{0}", "/api/location/{1}", "/battlefield/",
 ])
 def test_queries_do_not_grow_with_characters(game, url):
     client = http(game.player, game.lobby)

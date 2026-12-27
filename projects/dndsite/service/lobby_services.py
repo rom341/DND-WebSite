@@ -34,13 +34,13 @@ def get_lobby_by_id(lobby_id: int) -> Optional[Lobby]:
 
 
 def get_lobby_with_characters(lobby_id: int) -> Optional[Lobby]:
-    """Everything the serializer reads, in a fixed number of queries."""
+    """Everything the API schema reads, in a fixed number of queries."""
     return find_by_id(
         Lobby.objects.prefetch_related('locations__character_positions__character_state__character'), lobby_id
     )
 
 
-def get_lobbys_with_user(user: User) -> QuerySet[Lobby]:
+def get_lobbies_of_user(user: User) -> QuerySet[Lobby]:
     return Lobby.objects.filter(user_memberships__user=user)
 
 
